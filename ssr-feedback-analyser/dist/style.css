@@ -1,0 +1,170 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #191c1e;
+  background: #fff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+main {
+  max-inline-size: 82rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 2vw, 1.375rem);
+  border: 1px solid #ebebeb;
+  border-radius: 1.5rem;
+}
+
+h1 {
+  margin: 0 0 clamp(1.75rem, 4vw, 3.5rem);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+form { display: grid; gap: 1.125rem; }
+
+label {
+  color: #606365;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  font-weight: 500;
+}
+
+textarea {
+  inline-size: 100%;
+  min-block-size: 9rem;
+  resize: vertical;
+  padding: 1rem 1.25rem;
+  border: 1px solid #aaa;
+  border-radius: 1rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  line-height: 1.5;
+}
+
+button {
+  min-block-size: 3.5rem;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: #191c1e;
+  color: #fff;
+  font: inherit;
+  font-size: clamp(1rem, 2vw, 1.375rem);
+  cursor: pointer;
+}
+
+button:hover:not([aria-disabled="true"], :disabled) { background: #303538; }
+button:disabled, button[aria-disabled="true"] { opacity: 0.72; cursor: wait; }
+
+:focus-visible {
+  outline: 3px solid #21628c;
+  outline-offset: 3px;
+}
+
+.results {
+  margin-block-start: clamp(1.25rem, 3vw, 2.25rem);
+  padding-block-start: 1rem;
+  border-block-start: 1px solid #ebebeb;
+}
+
+#status {
+  margin: 0;
+  color: #565a5d;
+}
+
+#status:not(:empty) { margin-block-end: 0.875rem; }
+
+dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem;
+  margin: 0;
+}
+
+dl div {
+  padding: clamp(0.875rem, 2vw, 1.375rem);
+  border-radius: 1.375rem;
+  background: #f4f4f4;
+}
+
+dt { color: #606365; font-size: clamp(0.9375rem, 1.8vw, 1.3125rem); }
+
+dd {
+  margin: 0.375rem 0 0;
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.note { margin: 0.875rem 0 0; color: #606365; font-size: 0.9375rem; }
+
+@media (max-width: 26rem) {
+  dl { grid-template-columns: 1fr; }
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#references {
+  padding: 0 0.875rem;
+  border: 1px solid #ebebeb;
+  border-radius: 1rem;
+}
+
+#references summary {
+  padding-block: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#references fieldset {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 0.875rem;
+  border: 0;
+}
+
+.reference-help {
+  margin: 0 0 0.5rem;
+  color: #606365;
+  font-size: 0.9375rem;
+}
+
+#references label { font-size: 1rem; }
+
+#references textarea {
+  min-block-size: 4.75rem;
+  margin-block-end: 0.375rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 1rem;
+}
+
+#reset-references {
+  justify-self: start;
+  min-block-size: 2.75rem;
+  padding-block: 0.5rem;
+  border: 1px solid #aaa;
+  background: #fff;
+  color: inherit;
+  font-size: 1rem;
+}
+
+#reset-references:hover:not(:disabled) { background: #f4f4f4; }

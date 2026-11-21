@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSR Feedback Analyser</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>SSR Feedback Analyser</h1>
+    <form>
+      <label for="feedback">Customer feedback</label>
+      <textarea id="feedback" rows="4" maxlength="1000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
+      <details id="references">
+        <summary>Reference statements</summary>
+        <fieldset aria-describedby="reference-help">
+          <legend class="visually-hidden">Statements for ratings 1 to 5</legend>
+          <p class="reference-help" id="reference-help">Edit one example for each rating. Your statements are saved in this browser when you analyse feedback.</p>
+          <label for="reference-1">1 · Very dissatisfied</label>
+          <textarea id="reference-1" rows="2" maxlength="500" required>I am very dissatisfied with the service. The experience was terrible.</textarea>
+          <label for="reference-2">2 · Dissatisfied</label>
+          <textarea id="reference-2" rows="2" maxlength="500" required>I am somewhat dissatisfied with the service. It fell short of expectations.</textarea>
+          <label for="reference-3">3 · Mixed</label>
+          <textarea id="reference-3" rows="2" maxlength="500" required>I have mixed feelings about the service. Some things went well, others did not.</textarea>
+          <label for="reference-4">4 · Satisfied</label>
+          <textarea id="reference-4" rows="2" maxlength="500" required>I am satisfied with the service. Overall it went well.</textarea>
+          <label for="reference-5">5 · Very satisfied</label>
+          <textarea id="reference-5" rows="2" maxlength="500" required>I am extremely satisfied with the service. It exceeded my expectations.</textarea>
+          <button type="button" id="reset-references">Restore defaults</button>
+        </fieldset>
+      </details>
+      <button type="submit" disabled>Analyse feedback</button>
+    </form>
+    <noscript>Enable JavaScript to analyse feedback in your browser.</noscript>
+    <section class="results" aria-label="Feedback estimates">
+      <p id="status" role="status"></p>
+      <dl>
+        <div>
+          <dt>Estimated rating</dt>
+          <dd id="rating">—</dd>
+        </div>
+        <div>
+          <dt>Estimated CSAT (4–5)</dt>
+          <dd id="csat">—</dd>
+        </div>
+      </dl>
+      <p class="note">Prototype estimates for English feedback. CSAT is the estimated probability of a 4 or 5 rating.</p>
+    </section>
+  </main>
+</body>
+</html>
