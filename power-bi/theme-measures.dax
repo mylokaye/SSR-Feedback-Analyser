@@ -1,0 +1,40 @@
+Feedback comments =
+COALESCE (
+    COUNTROWS (
+        FILTER (
+            Feedback,
+            VAR CommentText = COALESCE ( Feedback[Comment], "" )
+            VAR NormalizedWhitespace =
+                SUBSTITUTE (
+                    SUBSTITUTE (
+                        SUBSTITUTE (
+                            SUBSTITUTE ( CommentText, UNICHAR ( 9 ), " " ),
+                            UNICHAR ( 10 ), " "
+                        ),
+                        UNICHAR ( 13 ), " "
+                    ),
+                    UNICHAR ( 160 ), " "
+                )
+            RETURN LEN ( TRIM ( NormalizedWhitespace ) ) > 0
+        )
+    ),
+    0
+)
+
+Comments matching theme =
+COALESCE ( DISTINCTCOUNT ( FeedbackThemes[FeedbackID] ), 0 )
+
+Share of feedback matching theme =
+DIVIDE ( [Comments matching theme], [Feedback comments] )
+
+Comments with any theme =
+CALCULATE (
+    [Comments matching theme],
+    REMOVEFILTERS ( FeedbackThemes[Theme] )
+)
+
+Untagged comments =
+[Feedback comments] - [Comments with any theme]
+
+Theme coverage =
+DIVIDE ( [Comments with any theme], [Feedback comments] )
