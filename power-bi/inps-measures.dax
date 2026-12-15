@@ -1,0 +1,55 @@
+iNPS =
+VAR PositiveShare = [iNPS Promoter %]
+RETURN IF ( NOT ISBLANK ( PositiveShare ), 100 * ( PositiveShare - [iNPS Detractor %] ) )
+
+iNPS Average Rating =
+IF (
+    ISFILTERED ( FeedbackDrivers ),
+    CALCULATE (
+        AVERAGE ( FeedbackNPS[iNPSRating] ),
+        CROSSFILTER ( FeedbackDrivers[FeedbackID], Feedback[FeedbackID], BOTH )
+    ),
+    AVERAGE ( FeedbackNPS[iNPSRating] )
+)
+
+iNPS Scored =
+VAR ScoredCount =
+    IF (
+        ISFILTERED ( FeedbackDrivers ),
+        CALCULATE (
+            COUNT ( FeedbackNPS[iNPSRating] ),
+            CROSSFILTER ( FeedbackDrivers[FeedbackID], Feedback[FeedbackID], BOTH )
+        ),
+        COUNT ( FeedbackNPS[iNPSRating] )
+    )
+RETURN COALESCE ( ScoredCount, 0 )
+
+iNPS Coverage % =
+VAR Eligible =
+    IF (
+        ISFILTERED ( FeedbackDrivers ),
+        CALCULATE (
+            [Total Feedback],
+            CROSSFILTER ( FeedbackDrivers[FeedbackID], Feedback[FeedbackID], BOTH )
+        ),
+        [Total Feedback]
+    )
+RETURN DIVIDE ( CALCULATE ( [iNPS Scored], REMOVEFILTERS ( FeedbackNPS[iNPSCategory] ) ), Eligible )
+
+iNPS Promoter % =
+DIVIDE (
+    CALCULATE ( [iNPS Scored], FeedbackNPS[iNPSCategory] = "Promoter" ),
+    CALCULATE ( [iNPS Scored], REMOVEFILTERS ( FeedbackNPS[iNPSCategory] ) )
+)
+
+iNPS Passive % =
+DIVIDE (
+    CALCULATE ( [iNPS Scored], FeedbackNPS[iNPSCategory] = "Passive" ),
+    CALCULATE ( [iNPS Scored], REMOVEFILTERS ( FeedbackNPS[iNPSCategory] ) )
+)
+
+iNPS Detractor % =
+DIVIDE (
+    CALCULATE ( [iNPS Scored], FeedbackNPS[iNPSCategory] = "Detractor" ),
+    CALCULATE ( [iNPS Scored], REMOVEFILTERS ( FeedbackNPS[iNPSCategory] ) )
+)

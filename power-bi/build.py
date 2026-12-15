@@ -4,38 +4,49 @@ from textwrap import indent
 import sys
 
 root = Path(__file__).parent
-references = (root / "DriverReferences.pq").read_text()
-classifier = (root / "FeedbackDrivers.pq").read_text()
-measures = (root / "driver-measures.dax").read_text().strip().split("\n\n")
+formats = {
+    "Total Feedback": "0", "Driver Mentions": "0", "iNPS Scored": "0",
+    "iNPS": "0.0", "iNPS Average Rating": "0.0",
+}
+parts = ["createOrReplace"]
+for query in ("DriverReferences", "NPSReferences"):
+    source = (root / f"{query}.pq").read_text().rstrip()
+    parts.append(f"\texpression {query} =\n" + indent(source, "\t" * 3))
 
-parts = [
-    "createOrReplace",
-    "\texpression DriverReferences =\n" + indent(references.rstrip(), "\t" * 3),
-    "\ttable FeedbackDrivers",
-]
-for column in ("FeedbackID", "Driver", "Sentiment", "Evidence"):
+
+def add_table(name, columns, measures_file):
+    parts.append(f"\ttable {name}")
+    for column, dtype in columns.items():
+        parts.append(
+            f"\t\tcolumn {column}\n"
+            f"\t\t\tdataType: {dtype}\n"
+            "\t\t\tsummarizeBy: none\n"
+            f"\t\t\tsourceColumn: {column}"
+        )
+    for measure in (root / measures_file).read_text().strip().split("\n\n"):
+        title, body = measure.split(" =\n", 1)
+        parts.append(
+            f"\t\tmeasure '{title}' =\n" + indent(body, "\t" * 4)
+            + f"\n\t\t\tformatString: {formats.get(title, '0.0%')}"
+        )
+    query = (root / f"{name}.pq").read_text().rstrip()
     parts.append(
-        f"\t\tcolumn {column}\n"
-        "\t\t\tdataType: string\n"
-        "\t\t\tsummarizeBy: none\n"
-        f"\t\t\tsourceColumn: {column}"
+        f"\t\tpartition {name} = m\n\t\t\tmode: import\n\t\t\tsource =\n"
+        + indent(query, "\t" * 4)
     )
-for measure in measures:
-    name, body = measure.split(" =\n", 1)
-    number_format = "0" if name in ("Total Feedback", "Driver Mentions") else "0.0%"
+
+
+add_table("FeedbackDrivers", dict.fromkeys(("FeedbackID", "Driver", "Sentiment", "Evidence"), "string"),
+          "driver-measures.dax")
+add_table("FeedbackNPS", {"FeedbackID": "string", "iNPSRating": "int64", "iNPSCategory": "string",
+                          "Similarity": "double", "MatchedPhrase": "string"}, "inps-measures.dax")
+for name in ("FeedbackDrivers", "FeedbackNPS"):
     parts.append(
-        f"\t\tmeasure '{name}' =\n" + indent(body, "\t" * 4)
-        + f"\n\t\t\tformatString: {number_format}"
+        f"\trelationship {name}ToFeedback\n"
+        f"\t\tfromColumn: {name}.FeedbackID\n"
+        "\t\ttoColumn: Feedback.FeedbackID"
     )
-parts.append(
-    "\t\tpartition FeedbackDrivers = m\n\t\t\tmode: import\n\t\t\tsource =\n"
-    + indent(classifier.rstrip(), "\t" * 4)
-)
-parts.append(
-    "\trelationship FeedbackDriversToFeedback\n"
-    "\t\tfromColumn: FeedbackDrivers.FeedbackID\n"
-    "\t\ttoColumn: Feedback.FeedbackID"
-)
+
 target = root / "feedback-drivers.tmdl"
 script = "\n\n".join(parts) + "\n"
 if "--check" in sys.argv:

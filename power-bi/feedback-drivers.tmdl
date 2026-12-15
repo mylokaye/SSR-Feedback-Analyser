@@ -164,6 +164,123 @@ createOrReplace
 			    }
 			)
 
+	expression NPSReferences =
+			#table(
+			    type table [Rating = Int64.Type, Phrase = text, Advocacy = logical],
+			    {
+			        {0, "would never recommend", true},
+			        {0, "avoid at all costs", true},
+			        {0, "warn everyone to avoid", true},
+			        {0, "never recommend this company", true},
+			        {0, "absolutely unacceptable", false},
+			        {0, "completely unacceptable", false},
+			        {0, "worst experience ever", false},
+			        {0, "absolute disaster", false},
+			        {0, "totally unacceptable", false},
+			        {0, "absolutely appalling", false},
+			        {1, "would not recommend", true},
+			        {1, "wouldn't recommend", true},
+			        {1, "cannot recommend", true},
+			        {1, "do not recommend", true},
+			        {1, "don't recommend", true},
+			        {1, "terrible service", false},
+			        {1, "absolutely terrible", false},
+			        {1, "terrible experience", false},
+			        {1, "awful service", false},
+			        {1, "never again", false},
+			        {2, "strongly advise against", true},
+			        {2, "extremely disappointed", false},
+			        {2, "very unhappy", false},
+			        {2, "very poor service", false},
+			        {2, "very poor communication", false},
+			        {2, "still unresolved", false},
+			        {2, "nothing was fixed", false},
+			        {2, "no response at all", false},
+			        {2, "terrible quality", false},
+			        {2, "repeated failures", false},
+			        {3, "unlikely to recommend", true},
+			        {3, "poor communication", false},
+			        {3, "poor service", false},
+			        {3, "poor quality", false},
+			        {3, "poor experience", false},
+			        {3, "several problems", false},
+			        {3, "missed the deadline", false},
+			        {3, "no reply", false},
+			        {3, "no response", false},
+			        {3, "very frustrating", false},
+			        {4, "hesitate to recommend", true},
+			        {4, "disappointed with the service", false},
+			        {4, "fell short of expectations", false},
+			        {4, "not satisfied", false},
+			        {4, "not happy", false},
+			        {4, "not worth the price", false},
+			        {4, "not good", false},
+			        {4, "not great", false},
+			        {4, "slow to respond", false},
+			        {4, "too expensive", false},
+			        {5, "mixed feelings", false},
+			        {5, "average experience", false},
+			        {5, "nothing special", false},
+			        {5, "average service", false},
+			        {5, "neither good nor bad", false},
+			        {5, "undecided about recommending", false},
+			        {5, "just okay", false},
+			        {5, "very average", false},
+			        {5, "mediocre service", false},
+			        {5, "mixed experience", false},
+			        {6, "acceptable but disappointing", false},
+			        {6, "needs improvement", false},
+			        {6, "could be better", false},
+			        {6, "somewhat disappointed", false},
+			        {6, "barely acceptable", false},
+			        {6, "just acceptable", false},
+			        {6, "service was adequate", false},
+			        {6, "only adequate", false},
+			        {6, "below expectations", false},
+			        {6, "left me disappointed", false},
+			        {7, "might recommend", true},
+			        {7, "good but slow", false},
+			        {7, "good service but some delays", false},
+			        {7, "room for improvement", false},
+			        {7, "generally good", false},
+			        {7, "overall it went well", false},
+			        {7, "good overall", false},
+			        {7, "mostly satisfied", false},
+			        {7, "fairly good", false},
+			        {7, "some minor issues", false},
+			        {8, "would probably recommend", true},
+			        {8, "good service", false},
+			        {8, "happy overall", false},
+			        {8, "good experience", false},
+			        {8, "good quality", false},
+			        {8, "good value", false},
+			        {8, "very helpful", false},
+			        {8, "quick response", false},
+			        {8, "easy to deal with", false},
+			        {8, "satisfied with the service", false},
+			        {9, "would happily recommend", true},
+			        {9, "would recommend", true},
+			        {9, "excellent service", false},
+			        {9, "very impressed", false},
+			        {9, "very knowledgeable", false},
+			        {9, "very satisfied", false},
+			        {9, "excellent quality", false},
+			        {9, "excellent communication", false},
+			        {9, "extremely helpful", false},
+			        {9, "excellent value", false},
+			        {10, "highly recommend", true},
+			        {10, "highly recommended", true},
+			        {10, "recommend them to everyone", true},
+			        {10, "definitely recommend", true},
+			        {10, "recommend without hesitation", true},
+			        {10, "cannot recommend highly enough", true},
+			        {10, "can't recommend highly enough", true},
+			        {10, "outstanding experience", false},
+			        {10, "exceeded my expectations", false},
+			        {10, "exceptional service", false}
+			    }
+			)
+
 	table FeedbackDrivers
 
 		column FeedbackID
@@ -303,6 +420,172 @@ createOrReplace
 				in
 				    Table.TransformColumnTypes(Result, List.Transform(Fields, each {_, type text}))
 
+	table FeedbackNPS
+
+		column FeedbackID
+			dataType: string
+			summarizeBy: none
+			sourceColumn: FeedbackID
+
+		column iNPSRating
+			dataType: int64
+			summarizeBy: none
+			sourceColumn: iNPSRating
+
+		column iNPSCategory
+			dataType: string
+			summarizeBy: none
+			sourceColumn: iNPSCategory
+
+		column Similarity
+			dataType: double
+			summarizeBy: none
+			sourceColumn: Similarity
+
+		column MatchedPhrase
+			dataType: string
+			summarizeBy: none
+			sourceColumn: MatchedPhrase
+
+		measure 'iNPS' =
+				VAR PositiveShare = [iNPS Promoter %]
+				RETURN IF ( NOT ISBLANK ( PositiveShare ), 100 * ( PositiveShare - [iNPS Detractor %] ) )
+			formatString: 0.0
+
+		measure 'iNPS Average Rating' =
+				IF (
+				    ISFILTERED ( FeedbackDrivers ),
+				    CALCULATE (
+				        AVERAGE ( FeedbackNPS[iNPSRating] ),
+				        CROSSFILTER ( FeedbackDrivers[FeedbackID], Feedback[FeedbackID], BOTH )
+				    ),
+				    AVERAGE ( FeedbackNPS[iNPSRating] )
+				)
+			formatString: 0.0
+
+		measure 'iNPS Scored' =
+				VAR ScoredCount =
+				    IF (
+				        ISFILTERED ( FeedbackDrivers ),
+				        CALCULATE (
+				            COUNT ( FeedbackNPS[iNPSRating] ),
+				            CROSSFILTER ( FeedbackDrivers[FeedbackID], Feedback[FeedbackID], BOTH )
+				        ),
+				        COUNT ( FeedbackNPS[iNPSRating] )
+				    )
+				RETURN COALESCE ( ScoredCount, 0 )
+			formatString: 0
+
+		measure 'iNPS Coverage %' =
+				VAR Eligible =
+				    IF (
+				        ISFILTERED ( FeedbackDrivers ),
+				        CALCULATE (
+				            [Total Feedback],
+				            CROSSFILTER ( FeedbackDrivers[FeedbackID], Feedback[FeedbackID], BOTH )
+				        ),
+				        [Total Feedback]
+				    )
+				RETURN DIVIDE ( CALCULATE ( [iNPS Scored], REMOVEFILTERS ( FeedbackNPS[iNPSCategory] ) ), Eligible )
+			formatString: 0.0%
+
+		measure 'iNPS Promoter %' =
+				DIVIDE (
+				    CALCULATE ( [iNPS Scored], FeedbackNPS[iNPSCategory] = "Promoter" ),
+				    CALCULATE ( [iNPS Scored], REMOVEFILTERS ( FeedbackNPS[iNPSCategory] ) )
+				)
+			formatString: 0.0%
+
+		measure 'iNPS Passive %' =
+				DIVIDE (
+				    CALCULATE ( [iNPS Scored], FeedbackNPS[iNPSCategory] = "Passive" ),
+				    CALCULATE ( [iNPS Scored], REMOVEFILTERS ( FeedbackNPS[iNPSCategory] ) )
+				)
+			formatString: 0.0%
+
+		measure 'iNPS Detractor %' =
+				DIVIDE (
+				    CALCULATE ( [iNPS Scored], FeedbackNPS[iNPSCategory] = "Detractor" ),
+				    CALCULATE ( [iNPS Scored], REMOVEFILTERS ( FeedbackNPS[iNPSCategory] ) )
+				)
+			formatString: 0.0%
+
+		partition FeedbackNPS = m
+			mode: import
+			source =
+				let
+				    MinimumSimilarity = 0.50,
+				    Words = (s as text) as list =>
+				        List.Select(Text.SplitAny(Text.Lower(Text.Replace(s, "’", "'"), "en-GB"),
+				            " #(tab)#(cr)#(lf) .,;:!?()[]{}<>/|+-–—_""&@#"), each _ <> ""),
+				    // Binary features. Pairs preserve word order and distinguish phrases.
+				    Features = (tokens as list) as list =>
+				        List.Distinct(tokens & List.Transform(List.Zip({List.RemoveLastN(tokens, 1), List.Skip(tokens)}),
+				            each _{0} & " " & _{1})),
+				    Negators = {"not", "never", "no", "cannot", "can't", "don't", "didn't", "wouldn't", "wasn't", "isn't", "hardly"},
+				    Library = List.Buffer(List.Transform(Table.ToRecords(NPSReferences), (r) =>
+				        let
+				            Terms = Words(r[Phrase]),
+				            Vector = List.Buffer(Features(Terms))
+				        in
+				            if List.Count(Terms) < 2 or r[Rating] < 0 or r[Rating] > 10 then
+				                error "Use ratings 0–10 and at least two words in each NPS reference."
+				            else [Rating = r[Rating], Phrase = Text.Combine(Terms, " "), Advocacy = r[Advocacy],
+				                  Vector = Vector, Size = List.Count(Vector), NegativeForm = List.ContainsAny(Terms, Negators)])),
+				    Score = (comment as nullable text, tones as list) as record =>
+				        let
+				            Tokens = List.Buffer(Words(comment ?? "")),
+				            Padded = " " & Text.Combine(Tokens, " ") & " ",
+				            Vector = List.Buffer(Features(Tokens)),
+				            Size = List.Count(Vector),
+				            Negated = List.ContainsAny(Tokens, Negators),
+				            Evaluate = (r as record) as nullable record =>
+				                let
+				                    Exact = Text.Contains(Padded, " " & r[Phrase] & " "),
+				                    Common = List.Intersect({Vector, r[Vector]}),
+				                    Similarity = List.Count(Common) / Number.Sqrt(Size * r[Size]),
+				                    // Direct recommendations outrank general language. Negated forms require exact wording.
+				                    Eligible = if Negated or r[NegativeForm] then
+				                            Exact and r[NegativeForm]
+				                        else if r[Advocacy] then Exact
+				                        else Exact or (Similarity >= MinimumSimilarity and List.Count(Common) >= 3
+				                            and List.AnyTrue(List.Transform(Common, each Text.Contains(_, " ")))),
+				                    Priority = if r[Advocacy] then 2 else if Exact then 1 else 0
+				                in
+				                    if Eligible then [Rating = r[Rating], Phrase = r[Phrase], Similarity = Similarity,
+				                        Rank = Priority + Similarity / 2, Advocacy = r[Advocacy]] else null,
+				            Matches = if Size = 0 then {} else List.Buffer(List.RemoveNulls(List.Transform(Library, Evaluate))),
+				            Best = List.Max(Matches, null, each [Rank]),
+				            Conflict = Best <> null and List.AnyTrue(List.Transform(Matches, each
+				                ([Rank] = Best[Rank] and [Rating] <> Best[Rating]) or
+				                ([Advocacy] and Best[Advocacy] and ([Rating] >= 9) <> (Best[Rating] >= 9)
+				                    and not Text.Contains(Best[Phrase], [Phrase])))),
+				            Positive = List.ContainsAny(tones, {"Positive", "Mixed"}),
+				            Negative = List.ContainsAny(tones, {"Negative", "Mixed"}),
+				            // Soften a directional estimate by one point when drivers disagree.
+				            Rating = if Best = null or Conflict then null else if Best[Advocacy] then Best[Rating]
+				                else if Negative and Best[Rating] >= 7 then Best[Rating] - 1
+				                else if Positive and Best[Rating] <= 4 then Best[Rating] + 1
+				                else Best[Rating],
+				            Category = if Rating = null then null else if Rating >= 9 then "Promoter"
+				                else if Rating >= 7 then "Passive" else "Detractor"
+				        in
+				            [iNPSRating = Rating, iNPSCategory = Category,
+				             Similarity = if Rating = null then null else Best[Similarity],
+				             MatchedPhrase = if Rating = null then null else Best[Phrase]],
+				    Source = Table.SelectColumns(Feedback, {"FeedbackID", "Comment"}),
+				    Joined = Table.NestedJoin(Source, {"FeedbackID"}, FeedbackDrivers, {"FeedbackID"}, "Tags", JoinKind.LeftOuter),
+				    Scored = Table.AddColumn(Joined, "Score", each Score([Comment], [Tags][Sentiment]), type record),
+				    Expanded = Table.ExpandRecordColumn(Table.SelectColumns(Scored, {"FeedbackID", "Score"}), "Score",
+				        {"iNPSRating", "iNPSCategory", "Similarity", "MatchedPhrase"})
+				in
+				    Table.TransformColumnTypes(Expanded, {{"iNPSRating", Int64.Type}, {"iNPSCategory", type text},
+				        {"Similarity", type number}, {"MatchedPhrase", type text}})
+
 	relationship FeedbackDriversToFeedback
 		fromColumn: FeedbackDrivers.FeedbackID
+		toColumn: Feedback.FeedbackID
+
+	relationship FeedbackNPSToFeedback
+		fromColumn: FeedbackNPS.FeedbackID
 		toColumn: Feedback.FeedbackID
