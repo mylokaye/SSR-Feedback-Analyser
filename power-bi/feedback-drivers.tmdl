@@ -1,0 +1,308 @@
+createOrReplace
+
+	expression DriverReferences =
+			#table(
+			    type table [Driver = text, Sentiment = text, Phrase = text],
+			    {
+			        {"Responsiveness", "Positive", "quick response"},
+			        {"Responsiveness", "Positive", "fast response"},
+			        {"Responsiveness", "Positive", "responded quickly"},
+			        {"Responsiveness", "Positive", "responded immediately"},
+			        {"Responsiveness", "Positive", "very responsive"},
+			        {"Responsiveness", "Positive", "quick turnaround"},
+			        {"Responsiveness", "Positive", "always available"},
+			        {"Responsiveness", "Positive", "prompt service"},
+			        {"Responsiveness", "Positive", "replied promptly"},
+			        {"Responsiveness", "Negative", "slow response"},
+			        {"Responsiveness", "Negative", "slow to respond"},
+			        {"Responsiveness", "Negative", "no reply"},
+			        {"Responsiveness", "Negative", "no response"},
+			        {"Responsiveness", "Negative", "never replied"},
+			        {"Responsiveness", "Negative", "waited days"},
+			        {"Responsiveness", "Negative", "waited several days"},
+			        {"Responsiveness", "Negative", "took three days to get a response"},
+			        {"Responsiveness", "Negative", "took too long"},
+			        {"Responsiveness", "Negative", "took longer than we expected"},
+			        {"Responsiveness", "Negative", "still waiting"},
+			        {"Responsiveness", "Negative", "unresponsive"},
+			        {"Responsiveness", "Negative", "never available"},
+			        {"Responsiveness", "Unclear", "responsiveness"},
+			        {"Responsiveness", "Unclear", "response time"},
+			        {"Responsiveness", "Unclear", "availability"},
+			        {"Responsiveness", "Unclear", "timeliness"},
+			        {"Responsiveness", "Unclear", "time to respond"},
+			        {"Communication", "Positive", "clear communication"},
+			        {"Communication", "Positive", "kept us informed"},
+			        {"Communication", "Positive", "kept me informed"},
+			        {"Communication", "Positive", "explained clearly"},
+			        {"Communication", "Positive", "regular updates"},
+			        {"Communication", "Positive", "very transparent"},
+			        {"Communication", "Positive", "consistent updates"},
+			        {"Communication", "Negative", "poor communication"},
+			        {"Communication", "Negative", "unclear instructions"},
+			        {"Communication", "Negative", "no updates"},
+			        {"Communication", "Negative", "chase for updates"},
+			        {"Communication", "Negative", "nobody explained"},
+			        {"Communication", "Negative", "nobody kept us informed"},
+			        {"Communication", "Negative", "conflicting information"},
+			        {"Communication", "Negative", "lack of transparency"},
+			        {"Communication", "Negative", "never kept us informed"},
+			        {"Communication", "Unclear", "communication"},
+			        {"Communication", "Unclear", "clarity"},
+			        {"Communication", "Unclear", "transparency"},
+			        {"Communication", "Unclear", "status updates"},
+			        {"Expertise", "Positive", "knowledgeable"},
+			        {"Expertise", "Positive", "highly skilled"},
+			        {"Expertise", "Positive", "knew exactly what to do"},
+			        {"Expertise", "Positive", "competent"},
+			        {"Expertise", "Positive", "excellent technical knowledge"},
+			        {"Expertise", "Positive", "knew their stuff"},
+			        {"Expertise", "Negative", "inexperienced"},
+			        {"Expertise", "Negative", "incompetent"},
+			        {"Expertise", "Negative", "lacked the technical knowledge"},
+			        {"Expertise", "Negative", "didn't know how"},
+			        {"Expertise", "Negative", "couldn't diagnose"},
+			        {"Expertise", "Negative", "lack of expertise"},
+			        {"Expertise", "Unclear", "expertise"},
+			        {"Expertise", "Unclear", "technical knowledge"},
+			        {"Expertise", "Unclear", "technical capability"},
+			        {"Expertise", "Unclear", "competence"},
+			        {"Expertise", "Unclear", "technical skills"},
+			        {"Understanding of needs", "Positive", "understood our requirements"},
+			        {"Understanding of needs", "Positive", "understood my needs"},
+			        {"Understanding of needs", "Positive", "understood what we needed"},
+			        {"Understanding of needs", "Positive", "listened to us"},
+			        {"Understanding of needs", "Positive", "met our expectations"},
+			        {"Understanding of needs", "Positive", "tailored to our needs"},
+			        {"Understanding of needs", "Negative", "failed to understand"},
+			        {"Understanding of needs", "Negative", "didn't understand our needs"},
+			        {"Understanding of needs", "Negative", "ignored our requirements"},
+			        {"Understanding of needs", "Negative", "misunderstood our requirements"},
+			        {"Understanding of needs", "Negative", "missed the brief"},
+			        {"Understanding of needs", "Negative", "didn't listen"},
+			        {"Understanding of needs", "Negative", "fell short of expectations"},
+			        {"Understanding of needs", "Unclear", "our requirements"},
+			        {"Understanding of needs", "Unclear", "my needs"},
+			        {"Understanding of needs", "Unclear", "our needs"},
+			        {"Understanding of needs", "Unclear", "customer requirements"},
+			        {"Understanding of needs", "Unclear", "our expectations"},
+			        {"Quality", "Positive", "high quality"},
+			        {"Quality", "Positive", "excellent quality"},
+			        {"Quality", "Positive", "high standard"},
+			        {"Quality", "Positive", "well made"},
+			        {"Quality", "Positive", "accurate information"},
+			        {"Quality", "Positive", "excellent service"},
+			        {"Quality", "Positive", "good quality"},
+			        {"Quality", "Negative", "poor quality"},
+			        {"Quality", "Negative", "low quality"},
+			        {"Quality", "Negative", "poor workmanship"},
+			        {"Quality", "Negative", "workmanship was poor"},
+			        {"Quality", "Negative", "defective"},
+			        {"Quality", "Negative", "faulty product"},
+			        {"Quality", "Negative", "incorrect information"},
+			        {"Quality", "Negative", "poor service"},
+			        {"Quality", "Unclear", "quality"},
+			        {"Quality", "Unclear", "workmanship"},
+			        {"Quality", "Unclear", "accuracy of information"},
+			        {"Reliability", "Positive", "as promised"},
+			        {"Reliability", "Positive", "on time"},
+			        {"Reliability", "Positive", "met the deadline"},
+			        {"Reliability", "Positive", "kept their promise"},
+			        {"Reliability", "Positive", "delivered as agreed"},
+			        {"Reliability", "Positive", "reliable"},
+			        {"Reliability", "Negative", "missed the agreed deadline"},
+			        {"Reliability", "Negative", "missed the deadline"},
+			        {"Reliability", "Negative", "broke their promise"},
+			        {"Reliability", "Negative", "unreliable"},
+			        {"Reliability", "Negative", "failed to deliver"},
+			        {"Reliability", "Negative", "didn't turn up"},
+			        {"Reliability", "Negative", "let us down"},
+			        {"Reliability", "Unclear", "reliability"},
+			        {"Reliability", "Unclear", "agreed deadline"},
+			        {"Reliability", "Unclear", "commitments"},
+			        {"Reliability", "Unclear", "promised delivery"},
+			        {"Ease of doing business", "Positive", "easy to deal with"},
+			        {"Ease of doing business", "Positive", "easy to order"},
+			        {"Ease of doing business", "Positive", "easy to use"},
+			        {"Ease of doing business", "Positive", "straightforward"},
+			        {"Ease of doing business", "Positive", "simple process"},
+			        {"Ease of doing business", "Positive", "easy to contact"},
+			        {"Ease of doing business", "Positive", "hassle free"},
+			        {"Ease of doing business", "Positive", "effortless"},
+			        {"Ease of doing business", "Negative", "jump through hoops"},
+			        {"Ease of doing business", "Negative", "hard to reach"},
+			        {"Ease of doing business", "Negative", "difficult to contact"},
+			        {"Ease of doing business", "Negative", "complicated process"},
+			        {"Ease of doing business", "Negative", "too much paperwork"},
+			        {"Ease of doing business", "Negative", "had to chase"},
+			        {"Ease of doing business", "Negative", "hard to use"},
+			        {"Ease of doing business", "Negative", "repeat myself"},
+			        {"Ease of doing business", "Unclear", "ease of doing business"},
+			        {"Ease of doing business", "Unclear", "accessibility"},
+			        {"Ease of doing business", "Unclear", "customer effort"},
+			        {"Ease of doing business", "Unclear", "ordering process"},
+			        {"Value", "Positive", "good value"},
+			        {"Value", "Positive", "great value"},
+			        {"Value", "Positive", "excellent value"},
+			        {"Value", "Positive", "worth the price"},
+			        {"Value", "Positive", "worth every penny"},
+			        {"Value", "Positive", "excellent service for the price"},
+			        {"Value", "Positive", "reasonably priced"},
+			        {"Value", "Positive", "worth the cost"},
+			        {"Value", "Negative", "poor value"},
+			        {"Value", "Negative", "overpriced"},
+			        {"Value", "Negative", "too expensive"},
+			        {"Value", "Negative", "not worth the price"},
+			        {"Value", "Negative", "not worth the cost"},
+			        {"Value", "Negative", "bad value"},
+			        {"Value", "Negative", "not worth the money"},
+			        {"Value", "Unclear", "value"},
+			        {"Value", "Unclear", "price"},
+			        {"Value", "Unclear", "pricing"},
+			        {"Value", "Unclear", "cost"},
+			        {"Value", "Unclear", "value for money"}
+			    }
+			)
+
+	table FeedbackDrivers
+
+		column FeedbackID
+			dataType: string
+			summarizeBy: none
+			sourceColumn: FeedbackID
+
+		column Driver
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Driver
+
+		column Sentiment
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Sentiment
+
+		column Evidence
+			dataType: string
+			summarizeBy: none
+			sourceColumn: Evidence
+
+		measure 'Total Feedback' =
+				COALESCE (
+				    COUNTROWS (
+				        FILTER (
+				            Feedback,
+				            VAR CommentText = COALESCE ( Feedback[Comment], "" )
+				            VAR NormalizedWhitespace =
+				                SUBSTITUTE (
+				                    SUBSTITUTE (
+				                        SUBSTITUTE (
+				                            SUBSTITUTE ( CommentText, UNICHAR ( 9 ), " " ),
+				                            UNICHAR ( 10 ), " "
+				                        ),
+				                        UNICHAR ( 13 ), " "
+				                    ),
+				                    UNICHAR ( 160 ), " "
+				                )
+				            RETURN LEN ( TRIM ( NormalizedWhitespace ) ) > 0
+				        )
+				    ),
+				    0
+				)
+			formatString: 0
+
+		measure 'Driver Mentions' =
+				COALESCE ( DISTINCTCOUNT ( FeedbackDrivers[FeedbackID] ), 0 )
+			formatString: 0
+
+		measure 'Driver Coverage %' =
+				VAR Tagged = CALCULATE (
+				    [Driver Mentions],
+				    REMOVEFILTERS ( FeedbackDrivers[Driver], FeedbackDrivers[Sentiment], FeedbackDrivers[Evidence] )
+				)
+				RETURN DIVIDE ( Tagged, [Total Feedback] )
+			formatString: 0.0%
+
+		measure 'Driver Share %' =
+				DIVIDE ( [Driver Mentions], [Total Feedback] )
+			formatString: 0.0%
+
+		measure 'Positive %' =
+				VAR Matches = CALCULATE ( [Driver Mentions], FeedbackDrivers[Sentiment] = "Positive" )
+				VAR Mentions = CALCULATE ( [Driver Mentions], REMOVEFILTERS ( FeedbackDrivers[Sentiment] ) )
+				RETURN IF ( HASONEVALUE ( FeedbackDrivers[Driver] ), DIVIDE ( Matches, Mentions ) )
+			formatString: 0.0%
+
+		measure 'Negative %' =
+				VAR Matches = CALCULATE ( [Driver Mentions], FeedbackDrivers[Sentiment] = "Negative" )
+				VAR Mentions = CALCULATE ( [Driver Mentions], REMOVEFILTERS ( FeedbackDrivers[Sentiment] ) )
+				RETURN IF ( HASONEVALUE ( FeedbackDrivers[Driver] ), DIVIDE ( Matches, Mentions ) )
+			formatString: 0.0%
+
+		measure 'Net Sentiment' =
+				[Positive %] - [Negative %]
+			formatString: 0.0%
+
+		partition FeedbackDrivers = m
+			mode: import
+			source =
+				let
+				    Source = Feedback,
+				    Normalize = (s as text) as text =>
+				        Text.Combine(List.Select(Text.SplitAny(
+				            Text.Lower(Text.Replace(s, "’", "'"), "en-GB"),
+				            " #(tab) ,:()[]{}<>/|+-–—_""&@#"), each _ <> ""), " "),
+				    Patterns = List.Buffer(List.Transform(Table.ToRecords(DriverReferences), (row) =>
+				        let
+				            DriverName = Text.Trim(row[Driver]),
+				            Tone = Text.Trim(row[Sentiment]),
+				            Cue = Normalize(row[Phrase])
+				        in
+				            if DriverName = "" or Cue = "" or not List.Contains({"Positive", "Negative", "Unclear"}, Tone)
+				            then error "Check driver, phrase and sentiment in DriverReferences."
+				            else [Driver = DriverName, Tone = Tone, Cue = Cue, Pattern = " " & Cue & " "])),
+				    Negators = {"not", "never", "no", "nobody", "hardly", "wasn't", "weren't", "isn't", "didn't", "don't", "couldn't", "failed", "without"},
+				    MatchClause = (clause as text) as list =>
+				        let
+				            Padded = " " & Normalize(clause) & " ",
+				            Hits = List.Select(Patterns, each Text.Contains(Padded, [Pattern])),
+				            // Prefer "not worth the price" over "worth the price" at the same location.
+				            Occurrences = List.Combine(List.Transform(Hits, (hit) =>
+				                List.Transform(Text.PositionOf(Padded, hit[Pattern], Occurrence.All),
+				                    (pos) => hit & [Start = pos, Finish = pos + Text.Length(hit[Pattern])]))),
+				            Specific = List.Select(Occurrences, (hit) => not List.AnyTrue(List.Transform(Occurrences,
+				                (other) => other[Driver] = hit[Driver] and other[Start] <= hit[Start] and
+				                    other[Finish] >= hit[Finish] and other[Cue] <> hit[Cue]))),
+				            Tagged = List.Transform(Specific, (hit) =>
+				                let
+				                    Before = List.LastN(Text.Split(List.Last(Text.Split(Text.Start(Padded, hit[Start]), " and ")), " "), 3),
+				                    Negated = List.ContainsAny(Before, Negators)
+				                in
+				                    [Driver = hit[Driver], Cue = hit[Cue],
+				                     Tone = if not Negated then hit[Tone] else if hit[Tone] = "Positive" then "Negative" else "Unclear"])
+				        in
+				            Tagged,
+				    Tag = (comment as nullable text) as list =>
+				        if comment = null or Text.Trim(comment) = "" then {} else
+				        let
+				            Clauses = Text.SplitAny(Text.Replace(Text.Lower(comment, "en-GB"), " but ", "."), ".;!?#(cr)#(lf)"),
+				            Matches = List.Buffer(List.Combine(List.Transform(Clauses, MatchClause))),
+				            Drivers = List.Distinct(List.Transform(Matches, each [Driver]))
+				        in
+				            List.Transform(Drivers, (driver) =>
+				                let
+				                    Rows = List.Select(Matches, each [Driver] = driver),
+				                    Tones = List.Distinct(List.RemoveItems(List.Transform(Rows, each [Tone]), {"Unclear"}))
+				                in
+				                    [Driver = driver, Sentiment = if List.IsEmpty(Tones) then "Unclear"
+				                        else if List.Count(Tones) > 1 then "Mixed" else Tones{0},
+				                     Evidence = Text.Combine(List.Distinct(List.Transform(Rows, each [Cue])), " | ")]),
+				    TaggedRows = Table.AddColumn(Table.SelectColumns(Source, {"FeedbackID", "Comment"}), "Tags", each Tag([Comment]), type list),
+				    Expanded = Table.ExpandListColumn(Table.RemoveColumns(TaggedRows, {"Comment"}), "Tags"),
+				    Fields = {"Driver", "Sentiment", "Evidence"},
+				    Result = Table.ExpandRecordColumn(Expanded, "Tags", Fields)
+				in
+				    Table.TransformColumnTypes(Result, List.Transform(Fields, each {_, type text}))
+
+	relationship FeedbackDriversToFeedback
+		fromColumn: FeedbackDrivers.FeedbackID
+		toColumn: Feedback.FeedbackID

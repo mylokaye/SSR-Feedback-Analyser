@@ -1,0 +1,48 @@
+Total Feedback =
+COALESCE (
+    COUNTROWS (
+        FILTER (
+            Feedback,
+            VAR CommentText = COALESCE ( Feedback[Comment], "" )
+            VAR NormalizedWhitespace =
+                SUBSTITUTE (
+                    SUBSTITUTE (
+                        SUBSTITUTE (
+                            SUBSTITUTE ( CommentText, UNICHAR ( 9 ), " " ),
+                            UNICHAR ( 10 ), " "
+                        ),
+                        UNICHAR ( 13 ), " "
+                    ),
+                    UNICHAR ( 160 ), " "
+                )
+            RETURN LEN ( TRIM ( NormalizedWhitespace ) ) > 0
+        )
+    ),
+    0
+)
+
+Driver Mentions =
+COALESCE ( DISTINCTCOUNT ( FeedbackDrivers[FeedbackID] ), 0 )
+
+Driver Coverage % =
+VAR Tagged = CALCULATE (
+    [Driver Mentions],
+    REMOVEFILTERS ( FeedbackDrivers[Driver], FeedbackDrivers[Sentiment], FeedbackDrivers[Evidence] )
+)
+RETURN DIVIDE ( Tagged, [Total Feedback] )
+
+Driver Share % =
+DIVIDE ( [Driver Mentions], [Total Feedback] )
+
+Positive % =
+VAR Matches = CALCULATE ( [Driver Mentions], FeedbackDrivers[Sentiment] = "Positive" )
+VAR Mentions = CALCULATE ( [Driver Mentions], REMOVEFILTERS ( FeedbackDrivers[Sentiment] ) )
+RETURN IF ( HASONEVALUE ( FeedbackDrivers[Driver] ), DIVIDE ( Matches, Mentions ) )
+
+Negative % =
+VAR Matches = CALCULATE ( [Driver Mentions], FeedbackDrivers[Sentiment] = "Negative" )
+VAR Mentions = CALCULATE ( [Driver Mentions], REMOVEFILTERS ( FeedbackDrivers[Sentiment] ) )
+RETURN IF ( HASONEVALUE ( FeedbackDrivers[Driver] ), DIVIDE ( Matches, Mentions ) )
+
+Net Sentiment =
+[Positive %] - [Negative %]

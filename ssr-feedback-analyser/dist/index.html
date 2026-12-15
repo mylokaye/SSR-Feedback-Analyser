@@ -3,31 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SSR Feedback Analyser</title>
+  <title>SSR Feedback Analyser · NPS</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <main>
-    <h1>SSR Feedback Analyser</h1>
+    <h1>SSR Feedback Analyser · NPS</h1>
     <form>
-      <label for="feedback">Customer feedback</label>
-      <textarea id="feedback" rows="4" maxlength="1000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
+      <label for="feedback">Customer feedback · One comment per line</label>
+      <textarea id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
       <details id="references">
         <summary>Reference statements</summary>
         <fieldset aria-describedby="reference-help">
-          <legend class="visually-hidden">Statements for ratings 1 to 5</legend>
+          <legend class="visually-hidden">Statements for recommendation ratings 0 to 10</legend>
           <p class="reference-help" id="reference-help">Edit one example for each rating. Your statements are saved in this browser when you analyse feedback.</p>
-          <label for="reference-1">1 · Very dissatisfied</label>
-          <textarea id="reference-1" rows="2" maxlength="500" required>I am very dissatisfied with the service. The experience was terrible.</textarea>
-          <label for="reference-2">2 · Dissatisfied</label>
-          <textarea id="reference-2" rows="2" maxlength="500" required>I am somewhat dissatisfied with the service. It fell short of expectations.</textarea>
-          <label for="reference-3">3 · Mixed</label>
-          <textarea id="reference-3" rows="2" maxlength="500" required>I have mixed feelings about the service. Some things went well, others did not.</textarea>
-          <label for="reference-4">4 · Satisfied</label>
-          <textarea id="reference-4" rows="2" maxlength="500" required>I am satisfied with the service. Overall it went well.</textarea>
-          <label for="reference-5">5 · Very satisfied</label>
-          <textarea id="reference-5" rows="2" maxlength="500" required>I am extremely satisfied with the service. It exceeded my expectations.</textarea>
+          <label for="reference-0">0 · Detractor</label>
+          <textarea id="reference-0" rows="2" maxlength="500" required>I would warn everyone to avoid this company. The experience was a disaster.</textarea>
+          <label for="reference-1">1 · Detractor</label>
+          <textarea id="reference-1" rows="2" maxlength="500" required>Terrible service. My problem is still unresolved and I would never recommend them.</textarea>
+          <label for="reference-2">2 · Detractor</label>
+          <textarea id="reference-2" rows="2" maxlength="500" required>I am very disappointed by repeated delays and poor communication. I would advise against using them.</textarea>
+          <label for="reference-3">3 · Detractor</label>
+          <textarea id="reference-3" rows="2" maxlength="500" required>The service fell well short of expectations. I am unlikely to recommend them.</textarea>
+          <label for="reference-4">4 · Detractor</label>
+          <textarea id="reference-4" rows="2" maxlength="500" required>They helped a little, but the problems outweighed the benefits. I would hesitate to recommend them.</textarea>
+          <label for="reference-5">5 · Detractor</label>
+          <textarea id="reference-5" rows="2" maxlength="500" required>My experience was mixed. I am undecided about recommending them.</textarea>
+          <label for="reference-6">6 · Detractor</label>
+          <textarea id="reference-6" rows="2" maxlength="500" required>The service was adequate but needs improvement before I could recommend it.</textarea>
+          <label for="reference-7">7 · Passive</label>
+          <textarea id="reference-7" rows="2" maxlength="500" required>Overall it went well despite a few issues. I might recommend them.</textarea>
+          <label for="reference-8">8 · Passive</label>
+          <textarea id="reference-8" rows="2" maxlength="500" required>Good service, helpful staff and a smooth experience. I would probably recommend them.</textarea>
+          <label for="reference-9">9 · Promoter</label>
+          <textarea id="reference-9" rows="2" maxlength="500" required>Excellent service. They solved my problem quickly and I would happily recommend them.</textarea>
+          <label for="reference-10">10 · Promoter</label>
+          <textarea id="reference-10" rows="2" maxlength="500" required>Outstanding experience from start to finish. They exceeded my expectations and I recommend them to everyone.</textarea>
           <button type="button" id="reset-references">Restore defaults</button>
         </fieldset>
       </details>
@@ -38,15 +50,20 @@
       <p id="status" role="status"></p>
       <dl>
         <div>
-          <dt>Estimated rating</dt>
+          <dt>Estimated recommendation</dt>
           <dd id="rating">—</dd>
         </div>
         <div>
-          <dt>Estimated CSAT (4–5)</dt>
-          <dd id="csat">—</dd>
+          <dt>NPS category</dt>
+          <dd id="category">—</dd>
+        </div>
+        <div class="drivers">
+          <dt>Driver analysis</dt>
+          <dd id="drivers" aria-live="polite">—</dd>
         </div>
       </dl>
-      <p class="note">Prototype estimates for English feedback. CSAT is the estimated probability of a 4 or 5 rating.</p>
+      <p id="breakdown" class="note"></p>
+      <p class="note">These estimates use English comments and may differ from survey responses. Ratings of 0–6 are detractors, 7–8 passives and 9–10 promoters. Enter multiple comments to estimate NPS (% promoters − % detractors).</p>
     </section>
   </main>
 </body>

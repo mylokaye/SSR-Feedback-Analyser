@@ -1,13 +1,19 @@
+import { detectDrivers } from './drivers.js';
+
 const form = document.querySelector('form');
 const feedback = document.querySelector('#feedback');
 const button = form.querySelector('[type="submit"]');
 const referenceEditor = document.querySelector('#references');
 const referenceFields = [...referenceEditor.querySelectorAll('textarea')];
 const resetReferences = document.querySelector('#reset-references');
-const statementKey = 'ssr-reference-statements';
+const statementKey = 'ssr-nps-reference-statements';
 const status = document.querySelector('#status');
 const rating = document.querySelector('#rating');
-const csat = document.querySelector('#csat');
+const breakdown = document.querySelector('#breakdown');
+const [ratingLabel, categoryLabel] = document.querySelectorAll('dt');
+const category = document.querySelector('#category');
+
+const drivers = document.querySelector('#drivers');
 
 let worker;
 let analysing = false;
@@ -32,19 +38,37 @@ function receive({ data }) {
     status.textContent = 'Analysing feedback…';
     return;
   }
+  if (data.type === 'ambiguous') {
+    status.textContent = 'Two or more ratings tied. Try more specific feedback or distinct reference statements.';
+    finish();
+    return;
+  }
   if (data.type === 'error') {
     fail();
     return;
   }
-  rating.textContent = data.rating.toFixed(1) + '/5';
-  csat.textContent = Math.round(data.csat * 100) + '%';
-  status.textContent = 'Estimated rating ' + rating.textContent + '. Estimated CSAT ' + csat.textContent + '.';
+  const { ratings, promoters, passives, detractors, nps } = data;
+  if (ratings.length === 1) {
+    rating.textContent = ratings[0] + '/10';
+    category.textContent = promoters ? 'Promoter' : passives ? 'Passive' : 'Detractor';
+  } else {
+    ratingLabel.textContent = 'Estimated NPS';
+    categoryLabel.textContent = 'Comments';
+    rating.textContent = (nps > 0 ? '+' : '') + nps;
+    category.textContent = ratings.length;
+    breakdown.textContent = `Promoters ${promoters} · Passives ${passives} · Detractors ${detractors}`;
+  }
+  status.textContent = `${ratingLabel.textContent} ${rating.textContent}. ${categoryLabel.textContent} ${category.textContent}. ${breakdown.textContent}`;
   status.classList.add('visually-hidden');
   finish();
 }
 
 function clearResults() {
-  rating.textContent = csat.textContent = '—';
+  drivers.textContent = '—';
+  ratingLabel.textContent = 'Estimated recommendation';
+  categoryLabel.textContent = 'NPS category';
+  breakdown.textContent = '';
+  rating.textContent = category.textContent = '—';
   status.textContent = '';
 }
 
@@ -99,12 +123,20 @@ form.addEventListener('submit', event => {
   const blank = statements.indexOf('');
   if (blank !== -1) {
     const field = referenceFields[blank];
-    field.setCustomValidity('Enter a reference statement for rating ' + (blank + 1) + '.');
+    field.setCustomValidity('Enter a reference statement for rating ' + blank + '.');
     field.reportValidity();
     return;
   }
 
+  const comments = comment.split('\n').map(line => line.trim()).filter(Boolean);
+  if (comments.length > 100 || comments.some(line => line.length > 1000)) {
+    feedback.setCustomValidity('Enter up to 100 comments with at most 1,000 characters each.');
+    feedback.reportValidity();
+    return;
+  }
+  clearResults();
   saveStatements(statements);
+  drivers.textContent = detectDrivers(comments).join(', ') || '—';
   analysing = true;
   feedback.readOnly = true;
   referenceFields.forEach(field => { field.readOnly = true; });
@@ -119,7 +151,7 @@ form.addEventListener('submit', event => {
       worker.addEventListener('message', receive);
       worker.addEventListener('error', fail);
     }
-    worker.postMessage({ comment, statements });
+    worker.postMessage({ comments, statements });
   } catch {
     fail();
   }

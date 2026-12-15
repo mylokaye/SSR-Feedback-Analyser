@@ -12,7 +12,7 @@ function dot(left, right) {
   return left.reduce((sum, value, index) => sum + value * right[index], 0);
 }
 
-// SSR at temperature 1 and epsilon 0 for the five rating statements.
+// SSR at temperature 1 and epsilon 0 for the eleven recommendation statements.
 function distribution(response, references) {
   const similarities = references.map(reference => (1 + dot(response, reference)) / 2);
   const minimum = Math.min(...similarities);
@@ -21,7 +21,7 @@ function distribution(response, references) {
   return weights.map(weight => total > 0 ? weight / total : 1 / weights.length);
 }
 
-self.addEventListener('message', async ({ data: { comment, statements } }) => {
+self.addEventListener('message', async ({ data: { comments, statements } }) => {
   try {
     if (!extractor) {
       extractor = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
@@ -32,14 +32,27 @@ self.addEventListener('message', async ({ data: { comment, statements } }) => {
       self.postMessage({ type: 'ready' });
     }
 
-    const [response] = (await extractor(comment, embeddingOptions)).tolist();
     if (!previousStatements || statements.some((text, index) => text !== previousStatements[index])) {
       referenceVectors = (await extractor(statements, embeddingOptions)).tolist();
       previousStatements = statements;
     }
-    const probabilities = distribution(response, referenceVectors);
-    const rating = probabilities.reduce((sum, probability, index) => sum + probability * (index + 1), 0);
-    self.postMessage({ type: 'result', rating, csat: probabilities[3] + probabilities[4] });
+    const ratings = [];
+    for (const comment of comments) {
+      const [response] = (await extractor(comment, embeddingOptions)).tolist();
+      const weights = distribution(response, referenceVectors);
+      // The modal rating preserves extremes that a weighted mean would compress.
+      const best = Math.max(...weights);
+      if (weights.indexOf(best) !== weights.lastIndexOf(best)) {
+        self.postMessage({ type: 'ambiguous' });
+        return;
+      }
+      ratings.push(weights.indexOf(best));
+    }
+    const promoters = ratings.filter(score => score >= 9).length;
+    const detractors = ratings.filter(score => score <= 6).length;
+    const passives = ratings.length - promoters - detractors;
+    const nps = Math.round(100 * (promoters - detractors) / ratings.length);
+    self.postMessage({ type: 'result', ratings, promoters, passives, detractors, nps });
   } catch (error) {
     console.error('Feedback analysis failed.', error);
     self.postMessage({ type: 'error' });
