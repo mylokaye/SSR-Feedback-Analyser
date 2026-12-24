@@ -17,7 +17,7 @@
         <summary>Reference statements</summary>
         <fieldset aria-describedby="reference-help">
           <legend class="visually-hidden">Statements for recommendation ratings 0 to 10</legend>
-          <p class="reference-help" id="reference-help">Edit one example for each rating. Your statements are saved in this browser when you analyse feedback.</p>
+          <p class="reference-help" id="reference-help">Edit one example for each rating. When browser storage is available, analysis saves your statements on this device.</p>
           <label for="reference-0">0 · Detractor</label>
           <textarea id="reference-0" rows="2" maxlength="500" required>I would warn everyone to avoid this company. The experience was a disaster.</textarea>
           <label for="reference-1">1 · Detractor</label>
@@ -43,23 +43,25 @@
           <button type="button" id="reset-references">Restore defaults</button>
         </fieldset>
       </details>
+      <p id="storage-notice" class="reference-help" role="alert"></p>
       <button type="submit" disabled>Analyse feedback</button>
+      <button type="button" id="cancel" hidden>Cancel analysis</button>
     </form>
     <noscript>Enable JavaScript to analyse feedback in your browser.</noscript>
     <section class="results" aria-label="Feedback estimates">
       <p id="status" role="status"></p>
       <dl>
         <div>
-          <dt>Estimated recommendation</dt>
+          <dt id="primary-label">Estimated recommendation</dt>
           <dd id="rating">—</dd>
         </div>
         <div>
-          <dt>NPS category</dt>
+          <dt id="secondary-label">NPS category</dt>
           <dd id="category">—</dd>
         </div>
         <div class="drivers">
           <dt>Driver analysis</dt>
-          <dd id="drivers" aria-live="polite">—</dd>
+          <dd id="drivers">—</dd>
         </div>
       </dl>
       <p id="breakdown" class="note"></p>

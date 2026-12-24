@@ -1,117 +1,178 @@
+import { summarizeRatings } from './ratings.js';
 import { detectDrivers } from './drivers.js';
 
-const form = document.querySelector('form');
-const feedback = document.querySelector('#feedback');
-const button = form.querySelector('[type="submit"]');
-const referenceEditor = document.querySelector('#references');
-const referenceFields = [...referenceEditor.querySelectorAll('textarea')];
-const resetReferences = document.querySelector('#reset-references');
-const statementKey = 'ssr-nps-reference-statements';
-const status = document.querySelector('#status');
-const rating = document.querySelector('#rating');
-const breakdown = document.querySelector('#breakdown');
-const [ratingLabel, categoryLabel] = document.querySelectorAll('dt');
-const category = document.querySelector('#category');
+/** @import { AnalysisRequest, AnalysisReply } from '../../types/analysis' */
 
-const drivers = document.querySelector('#drivers');
-
-let worker;
-let analysing = false;
-
-function finish() {
-  analysing = false;
-  feedback.readOnly = false;
-  referenceFields.forEach(field => { field.readOnly = false; });
-  resetReferences.disabled = false;
-  button.removeAttribute('aria-disabled');
+/**
+ * @template {Element} T
+ * @param {string} selector
+ * @param {new () => T} type
+ */
+function requiredElement(selector, type) {
+  const element = document.querySelector(selector);
+  if (!(element instanceof type)) throw new Error(`Missing or invalid element: ${selector}`);
+  return element;
 }
 
-function fail() {
+const form = requiredElement('form', HTMLFormElement);
+const feedback = requiredElement('#feedback', HTMLTextAreaElement);
+const button = requiredElement('[type="submit"]', HTMLButtonElement);
+const referenceEditor = requiredElement('#references', HTMLDetailsElement);
+const referenceFields = Array.from({ length: 11 }, (_, rating) =>
+  requiredElement(`#reference-${rating}`, HTMLTextAreaElement));
+const resetReferences = requiredElement('#reset-references', HTMLButtonElement);
+const statementKey = 'ssr-nps-reference-statements';
+const status = requiredElement('#status', HTMLElement);
+const primaryValue = requiredElement('#rating', HTMLElement);
+const secondaryValue = requiredElement('#category', HTMLElement);
+const primaryLabel = requiredElement('#primary-label', HTMLElement);
+const secondaryLabel = requiredElement('#secondary-label', HTMLElement);
+const breakdown = requiredElement('#breakdown', HTMLElement);
+const drivers = requiredElement('#drivers', HTMLElement);
+const cancel = requiredElement('#cancel', HTMLButtonElement);
+const storageNotice = requiredElement('#storage-notice', HTMLElement);
+
+/** @type {Worker | undefined} */
+let worker;
+let pendingCount = 0;
+
+/** @param {number} count */
+function setPending(count) {
+  pendingCount = count;
+  const busy = count > 0;
+  feedback.readOnly = busy;
+  for (const field of referenceFields) field.readOnly = busy;
+  resetReferences.disabled = busy;
+  if (busy) button.setAttribute('aria-disabled', 'true');
+  else button.removeAttribute('aria-disabled');
+  if (!busy && document.activeElement === cancel) button.focus();
+  cancel.hidden = !busy;
+}
+
+/** @param {string} message */
+function showStatus(message, hidden = false) {
+  status.classList.toggle('visually-hidden', hidden);
+  status.textContent = message;
+}
+
+/** @param {string} message */
+function stopAnalysis(message) {
   worker?.terminate();
   worker = undefined;
-  status.textContent = 'Analysis failed. Check your connection and try again.';
-  finish();
+  setPending(0);
+  showStatus(message);
 }
 
-function receive({ data }) {
-  if (data.type === 'ready') {
-    status.textContent = 'Analysing feedback…';
-    return;
-  }
-  if (data.type === 'ambiguous') {
-    status.textContent = 'Two or more ratings tied. Try more specific feedback or distinct reference statements.';
-    finish();
-    return;
-  }
-  if (data.type === 'error') {
-    fail();
-    return;
-  }
-  const { ratings, promoters, passives, detractors, nps } = data;
-  if (ratings.length === 1) {
-    rating.textContent = ratings[0] + '/10';
-    category.textContent = promoters ? 'Promoter' : passives ? 'Passive' : 'Detractor';
-  } else {
-    ratingLabel.textContent = 'Estimated NPS';
-    categoryLabel.textContent = 'Comments';
-    rating.textContent = (nps > 0 ? '+' : '') + nps;
-    category.textContent = ratings.length;
-    breakdown.textContent = `Promoters ${promoters} · Passives ${passives} · Detractors ${detractors}`;
-  }
-  status.textContent = `${ratingLabel.textContent} ${rating.textContent}. ${categoryLabel.textContent} ${category.textContent}. ${breakdown.textContent}`;
-  status.classList.add('visually-hidden');
-  finish();
+/** @param {number[]} ratings */
+function renderResults(ratings) {
+  const single = ratings.length === 1;
+  const { promoters, passives, detractors, nps } = summarizeRatings(ratings);
+  primaryLabel.textContent = single ? 'Estimated recommendation' : 'Estimated NPS';
+  secondaryLabel.textContent = single ? 'NPS category' : 'Comments';
+  primaryValue.textContent = single ? ratings[0] + '/10' : (nps > 0 ? '+' : '') + nps;
+  const category = promoters ? 'Promoter' : passives ? 'Passive' : 'Detractor';
+  secondaryValue.textContent = single ? category : String(ratings.length);
+  breakdown.textContent = single ? '' : `Promoters ${promoters} · Passives ${passives} · Detractors ${detractors}`;
+  const announcement = [
+    `${primaryLabel.textContent} ${primaryValue.textContent}.`,
+    `${secondaryLabel.textContent} ${secondaryValue.textContent}.`,
+    single ? '' : breakdown.textContent + '.',
+    drivers.textContent === '—' ? 'No drivers matched.' : `Drivers: ${drivers.textContent}.`,
+  ];
+  showStatus(announcement.filter(Boolean).join(' '), true);
 }
 
 function clearResults() {
   drivers.textContent = '—';
-  ratingLabel.textContent = 'Estimated recommendation';
-  categoryLabel.textContent = 'NPS category';
+  primaryLabel.textContent = 'Estimated recommendation';
+  secondaryLabel.textContent = 'NPS category';
   breakdown.textContent = '';
-  rating.textContent = category.textContent = '—';
-  status.textContent = '';
+  primaryValue.textContent = secondaryValue.textContent = '—';
+  showStatus('');
 }
 
-try {
-  const saved = JSON.parse(localStorage.getItem(statementKey));
-  if (Array.isArray(saved) && saved.length === referenceFields.length &&
-      saved.every((text, index) => typeof text === 'string' && text.trim() && text.length <= referenceFields[index].maxLength)) {
-    referenceFields.forEach((field, index) => { field.value = saved[index]; });
+// The worker returns one integer rating per submitted comment, in input order.
+/** @param {number[]} ratings */
+function isRatingBatch(ratings) {
+  return Array.isArray(ratings) && ratings.length === pendingCount &&
+    Array.from(ratings).every(score => Number.isInteger(score) && score >= 0 && score <= 10);
+}
+
+/** @param {MessageEvent<AnalysisReply>} event */
+function handleWorkerMessage({ data, target }) {
+  if (target !== worker || !pendingCount) return;
+  switch (data?.type) {
+    case 'ready':
+      showStatus('Analysing feedback…');
+      return;
+    case 'ambiguous':
+      showStatus('Two or more ratings tied. Try more specific feedback or distinct reference statements.');
+      setPending(0);
+      return;
+    case 'error':
+      stopAnalysis(data.stage === 'model'
+        ? 'Could not load the model. Check your connection and try again.'
+        : 'Could not score the feedback. Try fewer comments or reload the page.');
+      return;
+    case 'result':
+      if (isRatingBatch(data.ratings)) {
+        renderResults(data.ratings);
+        setPending(0);
+        return;
+      }
   }
-} catch {
-  // Scoring still works when browser storage is unavailable.
+  stopAnalysis('Unexpected analysis response. Please try again.');
 }
 
+/** @param {AnalysisRequest} input */
+function startAnalysis(input) {
+  setPending(input.comments.length);
+  showStatus(worker ? 'Analysing feedback…' : 'Loading the model… The first analysis needs a download.');
+  try {
+    if (!worker) {
+      worker = new Worker(new URL('./scoring.js', import.meta.url), { type: 'module' });
+      worker.addEventListener('message', handleWorkerMessage);
+      worker.addEventListener('error', event => {
+        if (event.target === worker) stopAnalysis('Analysis failed to run. Check your connection or reload the page.');
+      });
+      worker.addEventListener('messageerror', event => {
+        if (event.target === worker) stopAnalysis('Could not read analysis results. Please try again.');
+      });
+    }
+    worker.postMessage(input);
+  } catch {
+    stopAnalysis('Could not start analysis in this browser. Reload the page and try again.');
+  }
+}
+
+function restoreStatements() {
+  try {
+    const raw = localStorage.getItem(statementKey);
+    if (raw === null) return;
+    const saved = JSON.parse(raw);
+    if (Array.isArray(saved) && saved.length === referenceFields.length &&
+        saved.every((text, i) => typeof text === 'string' && text.trim() && text.length <= referenceFields[i].maxLength)) {
+      referenceFields.forEach((field, i) => { field.value = saved[i]; });
+      return;
+    }
+  } catch {
+    storageNotice.textContent = 'Could not load saved statements. Using defaults for this session.';
+    return;
+  }
+  storageNotice.textContent = 'Saved statements were invalid. Using defaults.';
+}
+
+/** @param {string[]} statements */
 function saveStatements(statements) {
   try {
     localStorage.setItem(statementKey, JSON.stringify(statements));
+    storageNotice.textContent = '';
   } catch {
-    // Keep the edited statements in the current form.
+    storageNotice.textContent = 'Could not save statements. Changes apply only until you reload the page.';
   }
 }
 
-form.addEventListener('input', event => {
-  event.target.setCustomValidity('');
-  clearResults();
-});
-
-referenceEditor.addEventListener('invalid', () => {
-  referenceEditor.open = true;
-}, true);
-
-resetReferences.addEventListener('click', () => {
-  referenceFields.forEach(field => {
-    field.value = field.defaultValue;
-    field.setCustomValidity('');
-  });
-  saveStatements(referenceFields.map(field => field.value));
-  clearResults();
-});
-
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  if (analysing) return;
-
+function readValidatedInput() {
   const comment = feedback.value.trim();
   if (!comment) {
     feedback.setCustomValidity('Enter customer feedback to analyse.');
@@ -134,27 +195,39 @@ form.addEventListener('submit', event => {
     feedback.reportValidity();
     return;
   }
-  clearResults();
-  saveStatements(statements);
-  drivers.textContent = detectDrivers(comments).join(', ') || '—';
-  analysing = true;
-  feedback.readOnly = true;
-  referenceFields.forEach(field => { field.readOnly = true; });
-  resetReferences.disabled = true;
-  button.setAttribute('aria-disabled', 'true');
-  status.classList.remove('visually-hidden');
-  status.textContent = worker ? 'Analysing feedback…' : 'Loading the model… The first analysis needs a download.';
+  return { comments, statements };
+}
 
-  try {
-    if (!worker) {
-      worker = new Worker(new URL('./scoring.js', import.meta.url), { type: 'module' });
-      worker.addEventListener('message', receive);
-      worker.addEventListener('error', fail);
-    }
-    worker.postMessage({ comments, statements });
-  } catch {
-    fail();
-  }
+form.addEventListener('input', event => {
+  if (event.target instanceof HTMLTextAreaElement) event.target.setCustomValidity('');
+  clearResults();
 });
 
+referenceEditor.addEventListener('invalid', () => {
+  referenceEditor.open = true;
+}, true);
+
+resetReferences.addEventListener('click', () => {
+  referenceFields.forEach(field => {
+    field.value = field.defaultValue;
+    field.setCustomValidity('');
+  });
+  saveStatements(referenceFields.map(field => field.value));
+  clearResults();
+});
+
+cancel.addEventListener('click', () => stopAnalysis('Analysis cancelled.'));
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (pendingCount) return;
+  const input = readValidatedInput();
+  if (!input) return;
+  clearResults();
+  saveStatements(input.statements);
+  drivers.textContent = detectDrivers(input.comments).join(', ') || '—';
+  startAnalysis(input);
+});
+
+restoreStatements();
 button.disabled = false;
