@@ -147,6 +147,8 @@ dd {
   font-size: 0.9375rem;
 }
 
+#storage-notice:empty { display: none; }
+
 #references label { font-size: 1rem; }
 
 #references textarea {
