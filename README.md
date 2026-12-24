@@ -1,51 +1,32 @@
 # SSR Predictor
 
-Analyse English customer comments by experience driver and estimate likelihood to recommend. The Power BI model supports reporting across a dataset. The web analyser lets you try individual comments or small batches.
+SSR Feedback Analyser is a static browser app for exploring English customer feedback. It identifies topics such as responsiveness, quality and value, and estimates how likely a customer is to recommend the business from the text of their comment.
 
-**[Power BI setup guide](power-bi/README.md)** · **[Power BI deployment script](power-bi/feedback-drivers.tmdl)** · **[Web analyser source](ssr-feedback-analyser/dist/)**
+## Run locally
 
-## Choose a version
-
-| | Power BI | Web analyser |
-|---|---|---|
-| Recommendation rating | Native Power Query phrase matching and cosine similarity over words and word pairs | Browser-based MiniLM embeddings compared with 11 editable reference statements |
-| Results | iNPS, coverage, category shares, driver sentiment and matched evidence | Estimated rating and category for one comment, estimated NPS for a batch, and matched driver names |
-| Requirements | Power BI Desktop and your existing data source | A modern browser with network access for the JavaScript library and model download |
-
-Both versions use eight drivers from the [phrase library](power-bi/DriverReferences.pq). They cover responsiveness, communication, expertise, understanding of needs, quality, reliability, ease of doing business and value. The two rating methods can give different results for the same text.
-
-## Try iNPS in Power BI
-
-1. In a blank Power BI Desktop model, create a blank query named `Feedback`. Paste the [iNPS sample](power-bi/Feedback.inps-sample.pq) into Advanced Editor, then select **Close & Apply**.
-2. Paste the [TMDL script](power-bi/feedback-drivers.tmdl) into TMDL view. Preview, apply and refresh.
-3. Add **iNPS**, **iNPS Scored** and **iNPS Coverage %** to cards. The sample should give **−33.3 iNPS**, **15 scored comments** and **78.9% coverage**. Run the [sample check](power-bi/Check.inps-sample.pq) as a separate blank query to identify mismatches.
-
-For your own dataset, follow the [installation and upgrade instructions](power-bi/README.md#install-or-upgrade) before applying the script. Power BI scoring and refresh require no Python, external AI service or model download.
-
-### Interpret the score
-
-**iNPS (Inferred NPS)** estimates recommendation intent from text. Ratings of 0–6 count as detractors, 7–8 as passives and 9–10 as promoters. The score is 100 × (promoters − detractors) / scored comments. Passives count in the denominator. The Power BI model leaves weak or conflicting matches unscored.
-
-Report coverage alongside iNPS and keep survey NPS separate. Validate estimates against actual survey responses before using them for business decisions.
-
-## Run the web analyser locally
-
-Serve [the static files](ssr-feedback-analyser/dist/) over HTTP. For example, from the repository root run the following command and open [localhost on port 8000](http://localhost:8000).
+From the repository root, start a static server and open [localhost on port 8000](http://localhost:8000).
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory ssr-feedback-analyser/dist
 ```
 
-Enter one comment per line, up to 100 comments. The browser downloads the model on first use and processes the comments locally.
+Enter one comment per line, up to 100 comments and 1,000 characters per comment, with a total input limit of 20,000 characters. The app runs without a build step. It needs network access to load Transformers.js and download the MiniLM model. Comments are processed locally in the browser.
 
-## Maintain the generated files
+## How it works
 
-Edit the Power Query and DAX source files in [power-bi](power-bi/) and regenerate the deployment script. When the driver phrases change, also regenerate the web library. These maintenance commands run from the repository root.
+- **Recommendation scoring** uses Semantic Similarity Rating (SSR). A MiniLM model compares each comment with 11 editable reference statements representing ratings from 0 to 10. The closest match determines the estimated rating. If ratings tie for any comment, the app reports the ambiguity and stops scoring that submission.
+- **NPS categories** are detractor (0–6), passive (7–8) and promoter (9–10). One comment returns a rating and category. Multiple comments return category counts and a rounded estimated NPS, calculated as 100 × (promoters − detractors) ÷ total comments. These are text-based estimates. Validate them against survey responses before using them for reporting.
+- **Driver detection** matches phrases in the comments and reports the driver names found anywhere in the submission. The eight drivers cover responsiveness, communication, expertise, understanding of needs, quality, reliability, ease of doing business and value.
 
-```sh
-python3 power-bi/build.py
-python3 power-bi/build.py --check
-python3 ssr-feedback-analyser/sync-drivers.py
-```
+## Repository files
 
-Commit the generated files with their sources. Publishing the web Site is a separate step.
+| File | What it does |
+| --- | --- |
+| [README.md](README.md) | Explains what the analyser does, how to run it and where to make changes. |
+| [index.html](ssr-feedback-analyser/dist/index.html) | Provides the feedback form, the default recommendation statements and the results layout. |
+| [style.css](ssr-feedback-analyser/dist/style.css) | Defines the page layout, typography and responsive styles. |
+| [app.js](ssr-feedback-analyser/dist/app.js) | Validates input, stores edited reference statements in the browser, runs driver detection, sends comments to the scoring worker and displays results. |
+| [scoring.js](ssr-feedback-analyser/dist/scoring.js) | Runs MiniLM in a web worker, compares comments with the reference statements and calculates ratings, category counts and estimated NPS. |
+| [drivers.js](ssr-feedback-analyser/dist/drivers.js) | Normalises comments and phrases, then returns the names of drivers with matching phrases. |
+| [driver-phrases.js](ssr-feedback-analyser/dist/driver-phrases.js) | Holds the editable phrase lists, grouped by driver. Update this file directly to change what the analyser matches. |
+| `.DS_Store` | macOS Finder metadata. The analyser does not use it. |
