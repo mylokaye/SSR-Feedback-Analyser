@@ -11,7 +11,11 @@
   <main>
     <h1>SSR Feedback Analyser</h1>
     <form>
-      <textarea aria-label="Customer feedback, one comment per line" id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
+      <div class="input-heading">
+        <label for="feedback">Customer feedback</label>
+        <span id="guidance">One English comment per line · Up to 100 comments</span>
+      </div>
+      <textarea aria-describedby="guidance" id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
       <details id="references">
         <summary>Reference statements</summary>
         <fieldset aria-describedby="reference-help">
@@ -43,19 +47,21 @@
         </fieldset>
       </details>
       <p id="storage-notice" class="reference-help" role="alert"></p>
-      <button type="submit" disabled>Analyse</button>
-      <button type="button" id="cancel" hidden>Cancel analysis</button>
+      <div class="actions">
+        <button type="button" id="cancel" hidden>Cancel analysis</button>
+        <button type="submit" disabled>Analyse</button>
+      </div>
     </form>
     <noscript>Enable JavaScript to analyse feedback in your browser.</noscript>
-    <section class="results" aria-label="Feedback estimates">
-      <p id="status" role="status"></p>
+    <p id="status" role="status"></p>
+    <section class="results" aria-label="Feedback estimates" hidden>
       <dl>
         <div>
-          <dt id="primary-label">Inferred Likelihood to Recommend</dt>
+          <dt id="primary-label">Likelihood to Recommend</dt>
           <dd id="rating">—</dd>
         </div>
         <div>
-          <dt id="secondary-label">Inferred NPS Category</dt>
+          <dt id="secondary-label">NPS Category</dt>
           <dd id="category">—</dd>
         </div>
         <div class="drivers">
@@ -64,6 +70,7 @@
         </div>
       </dl>
       <p id="breakdown" class="note"></p>
+      <p class="note">AI estimates based on the comments may differ from customers’ survey ratings.</p>
     </section>
   </main>
 </body>

@@ -28,6 +28,7 @@ const secondaryValue = requiredElement('#category', HTMLElement);
 const primaryLabel = requiredElement('#primary-label', HTMLElement);
 const secondaryLabel = requiredElement('#secondary-label', HTMLElement);
 const breakdown = requiredElement('#breakdown', HTMLElement);
+const results = requiredElement('.results', HTMLElement);
 const drivers = requiredElement('#drivers', HTMLElement);
 const cancel = requiredElement('#cancel', HTMLButtonElement);
 const storageNotice = requiredElement('#storage-notice', HTMLElement);
@@ -67,25 +68,28 @@ function stopAnalysis(message) {
 function renderResults(ratings) {
   const single = ratings.length === 1;
   const { promoters, passives, detractors, nps } = summarizeRatings(ratings);
-  primaryLabel.textContent = single ? 'Inferred Likelihood to Recommend' : 'Inferred NPS';
-  secondaryLabel.textContent = single ? 'Inferred NPS Category' : 'Comments';
+  primaryLabel.textContent = single ? 'Likelihood to Recommend' : 'Inferred NPS';
+  secondaryLabel.textContent = single ? 'NPS Category' : 'Comments';
   primaryValue.textContent = single ? ratings[0] + '/10' : (nps > 0 ? '+' : '') + nps;
   const category = promoters ? 'Promoter' : passives ? 'Passive' : 'Detractor';
+  secondaryValue.dataset.category = single ? category : '';
+  results.hidden = false;
   secondaryValue.textContent = single ? category : String(ratings.length);
   breakdown.textContent = single ? '' : `Promoters ${promoters} · Passives ${passives} · Detractors ${detractors}`;
   const announcement = [
     `${primaryLabel.textContent} ${primaryValue.textContent}.`,
     `${secondaryLabel.textContent} ${secondaryValue.textContent}.`,
     single ? '' : breakdown.textContent + '.',
-    drivers.textContent === '—' ? 'No drivers matched.' : `Drivers: ${drivers.textContent}.`,
+    drivers.children.length ? 'Drivers: ' + Array.from(drivers.children, chip => chip.textContent).join(', ') + '.' : 'No drivers detected.',
   ];
   showStatus(announcement.filter(Boolean).join(' '), true);
 }
 
 function clearResults() {
-  drivers.textContent = '—';
-  primaryLabel.textContent = 'Inferred Likelihood to Recommend';
-  secondaryLabel.textContent = 'Inferred NPS Category';
+  results.hidden = true;
+  drivers.replaceChildren();
+  primaryLabel.textContent = 'Likelihood to Recommend';
+  secondaryLabel.textContent = 'NPS Category';
   breakdown.textContent = '';
   primaryValue.textContent = secondaryValue.textContent = '—';
   showStatus('');
@@ -225,7 +229,12 @@ form.addEventListener('submit', event => {
   if (!input) return;
   clearResults();
   saveStatements(input.statements);
-  drivers.textContent = detectDrivers(input.comments).join(', ') || '—';
+  for (const name of detectDrivers(input.comments)) {
+    const chip = document.createElement('span');
+    chip.textContent = name;
+    drivers.append(chip);
+  }
+  if (!drivers.children.length) drivers.textContent = 'No drivers detected';
   startAnalysis(input);
 });
 
