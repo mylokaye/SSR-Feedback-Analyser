@@ -67,8 +67,8 @@ function stopAnalysis(message) {
 function renderResults(ratings) {
   const single = ratings.length === 1;
   const { promoters, passives, detractors, nps } = summarizeRatings(ratings);
-  primaryLabel.textContent = single ? 'Estimated recommendation' : 'Estimated NPS';
-  secondaryLabel.textContent = single ? 'NPS category' : 'Comments';
+  primaryLabel.textContent = single ? 'Inferred Likelihood to Recommend' : 'Inferred NPS';
+  secondaryLabel.textContent = single ? 'Inferred NPS Category' : 'Comments';
   primaryValue.textContent = single ? ratings[0] + '/10' : (nps > 0 ? '+' : '') + nps;
   const category = promoters ? 'Promoter' : passives ? 'Passive' : 'Detractor';
   secondaryValue.textContent = single ? category : String(ratings.length);
@@ -84,8 +84,8 @@ function renderResults(ratings) {
 
 function clearResults() {
   drivers.textContent = '—';
-  primaryLabel.textContent = 'Estimated recommendation';
-  secondaryLabel.textContent = 'NPS category';
+  primaryLabel.textContent = 'Inferred Likelihood to Recommend';
+  secondaryLabel.textContent = 'Inferred NPS Category';
   breakdown.textContent = '';
   primaryValue.textContent = secondaryValue.textContent = '—';
   showStatus('');

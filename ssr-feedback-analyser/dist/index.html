@@ -9,10 +9,9 @@
 </head>
 <body>
   <main>
-    <h1>SSR Feedback Analyser · NPS</h1>
+    <h1>SSR Feedback Analyser</h1>
     <form>
-      <label for="feedback">Customer feedback · One comment per line</label>
-      <textarea id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
+      <textarea aria-label="Customer feedback, one comment per line" id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
       <details id="references">
         <summary>Reference statements</summary>
         <fieldset aria-describedby="reference-help">
@@ -44,7 +43,7 @@
         </fieldset>
       </details>
       <p id="storage-notice" class="reference-help" role="alert"></p>
-      <button type="submit" disabled>Analyse feedback</button>
+      <button type="submit" disabled>Analyse</button>
       <button type="button" id="cancel" hidden>Cancel analysis</button>
     </form>
     <noscript>Enable JavaScript to analyse feedback in your browser.</noscript>
@@ -52,20 +51,19 @@
       <p id="status" role="status"></p>
       <dl>
         <div>
-          <dt id="primary-label">Estimated recommendation</dt>
+          <dt id="primary-label">Inferred Likelihood to Recommend</dt>
           <dd id="rating">—</dd>
         </div>
         <div>
-          <dt id="secondary-label">NPS category</dt>
+          <dt id="secondary-label">Inferred NPS Category</dt>
           <dd id="category">—</dd>
         </div>
         <div class="drivers">
-          <dt>Driver analysis</dt>
+          <dt>Experience Drivers</dt>
           <dd id="drivers">—</dd>
         </div>
       </dl>
       <p id="breakdown" class="note"></p>
-      <p class="note">These estimates use English comments and may differ from survey responses. Ratings of 0–6 are detractors, 7–8 passives and 9–10 promoters. Enter multiple comments to estimate NPS (% promoters − % detractors).</p>
     </section>
   </main>
 </body>
