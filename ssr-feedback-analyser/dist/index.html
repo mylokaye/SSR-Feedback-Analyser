@@ -13,36 +13,57 @@
     <form>
       <div class="input-heading">
         <label for="feedback">Customer feedback</label>
-        <span id="guidance">One English comment per line · Up to 100 comments</span>
       </div>
-      <textarea aria-describedby="guidance" id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
+      <textarea id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
       <details id="references">
         <summary>Reference statements</summary>
         <fieldset aria-describedby="reference-help">
           <legend class="visually-hidden">Statements for recommendation ratings 0 to 10</legend>
           <p class="reference-help" id="reference-help">Edit one example for each rating. When browser storage is available, analysis saves your statements on this device.</p>
-          <label for="reference-0">0 · Detractor</label>
-          <textarea id="reference-0" rows="2" maxlength="500" required>I would warn everyone to avoid this company. The experience was a disaster.</textarea>
-          <label for="reference-1">1 · Detractor</label>
-          <textarea id="reference-1" rows="2" maxlength="500" required>Terrible service. My problem is still unresolved and I would never recommend them.</textarea>
-          <label for="reference-2">2 · Detractor</label>
-          <textarea id="reference-2" rows="2" maxlength="500" required>I am very disappointed by repeated delays and poor communication. I would advise against using them.</textarea>
-          <label for="reference-3">3 · Detractor</label>
-          <textarea id="reference-3" rows="2" maxlength="500" required>The service fell well short of expectations. I am unlikely to recommend them.</textarea>
-          <label for="reference-4">4 · Detractor</label>
-          <textarea id="reference-4" rows="2" maxlength="500" required>They helped a little, but the problems outweighed the benefits. I would hesitate to recommend them.</textarea>
-          <label for="reference-5">5 · Detractor</label>
-          <textarea id="reference-5" rows="2" maxlength="500" required>My experience was mixed. I am undecided about recommending them.</textarea>
-          <label for="reference-6">6 · Detractor</label>
-          <textarea id="reference-6" rows="2" maxlength="500" required>The service was adequate but needs improvement before I could recommend it.</textarea>
-          <label for="reference-7">7 · Passive</label>
-          <textarea id="reference-7" rows="2" maxlength="500" required>Overall it went well despite a few issues. I might recommend them.</textarea>
-          <label for="reference-8">8 · Passive</label>
-          <textarea id="reference-8" rows="2" maxlength="500" required>Good service, helpful staff and a smooth experience. I would probably recommend them.</textarea>
-          <label for="reference-9">9 · Promoter</label>
-          <textarea id="reference-9" rows="2" maxlength="500" required>Excellent service. They solved my problem quickly and I would happily recommend them.</textarea>
-          <label for="reference-10">10 · Promoter</label>
-          <textarea id="reference-10" rows="2" maxlength="500" required>Outstanding experience from start to finish. They exceeded my expectations and I recommend them to everyone.</textarea>
+          <div class="reference-field">
+            <label for="reference-0">0 · Detractor</label>
+            <textarea id="reference-0" rows="2" maxlength="500" required>I would warn everyone to avoid this company. The experience was a disaster.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-1">1 · Detractor</label>
+            <textarea id="reference-1" rows="2" maxlength="500" required>Terrible service. My problem is still unresolved and I would never recommend them.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-2">2 · Detractor</label>
+            <textarea id="reference-2" rows="2" maxlength="500" required>I am very disappointed by repeated delays and poor communication. I would advise against using them.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-3">3 · Detractor</label>
+            <textarea id="reference-3" rows="2" maxlength="500" required>The service fell well short of expectations. I am unlikely to recommend them.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-4">4 · Detractor</label>
+            <textarea id="reference-4" rows="2" maxlength="500" required>They helped a little, but the problems outweighed the benefits. I would hesitate to recommend them.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-5">5 · Detractor</label>
+            <textarea id="reference-5" rows="2" maxlength="500" required>My experience was mixed. I am undecided about recommending them.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-6">6 · Detractor</label>
+            <textarea id="reference-6" rows="2" maxlength="500" required>The service was adequate but needs improvement before I could recommend it.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-7">7 · Passive</label>
+            <textarea id="reference-7" rows="2" maxlength="500" required>Overall it went well despite a few issues. I might recommend them.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-8">8 · Passive</label>
+            <textarea id="reference-8" rows="2" maxlength="500" required>Good service, helpful staff and a smooth experience. I would probably recommend them.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-9">9 · Promoter</label>
+            <textarea id="reference-9" rows="2" maxlength="500" required>Excellent service. They solved my problem quickly and I would happily recommend them.</textarea>
+          </div>
+          <div class="reference-field">
+            <label for="reference-10">10 · Promoter</label>
+            <textarea id="reference-10" rows="2" maxlength="500" required>Outstanding experience from start to finish. They exceeded my expectations and I recommend them to everyone.</textarea>
+          </div>
           <button type="button" id="reset-references">Restore defaults</button>
         </fieldset>
       </details>

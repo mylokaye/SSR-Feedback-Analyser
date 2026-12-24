@@ -38,7 +38,7 @@ form {
 
 .input-heading { justify-content: space-between; margin-bottom: -0.5rem; }
 .input-heading label { font-weight: 600; }
-#guidance, .note, .reference-help, #status, dt {
+.note, .reference-help, #status, dt {
   color: #575d64;
   font-size: 0.9375rem;
   line-height: 1.5;
@@ -85,7 +85,7 @@ button:disabled, button[aria-disabled="true"] { opacity: 0.72; cursor: wait; }
 #status:not(:empty, .visually-hidden), .results { margin-top: 2rem; }
 dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin: 0;
 }
@@ -107,9 +107,11 @@ dd {
 #category[data-category="Promoter"] { color: #18794e; background: #dff5e9; }
 #category[data-category="Passive"] { color: #905800; background: #fff0cb; }
 #category[data-category="Detractor"] { color: #b12923; background: #ffe4e1; }
-.drivers { grid-column: 1 / -1; }
+@media (max-width: 45rem) {
+  dl { grid-template-columns: 1fr; }
+}
 #drivers { font-size: 1rem; font-weight: 500; }
-#drivers span { background: white; border: 1px solid #dfe2e5; }
+#drivers span { max-width: 100%; overflow-wrap: anywhere; background: white; border: 1px solid #dfe2e5; }
 .note, .reference-help { margin: 1rem 0 0; }
 .note:empty, #storage-notice:empty { display: none; }
 
@@ -135,6 +137,8 @@ dd {
 }
 #references fieldset {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 1rem;
   min-inline-size: 0;
   gap: 0.5rem;
   padding: 1rem;
@@ -144,7 +148,15 @@ dd {
   background: #f5f6f7;
 }
 .reference-help { margin: 0 0 0.5rem; }
-#references textarea { min-block-size: 5rem; margin-bottom: 0.5rem; font-size: 1rem; }
+#reference-help, #reset-references { grid-column: 1 / -1; }
+.reference-field { display: grid; gap: 0.5rem; grid-template-rows: auto 1fr; }
+@media (max-width: 48rem) {
+  #references fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 34rem) {
+  #references fieldset { grid-template-columns: minmax(0, 1fr); }
+}
+#references textarea { min-block-size: 8rem; margin-bottom: 0.5rem; font-size: 1rem; }
 #reset-references { justify-self: start; background: white; color: inherit; border: 1px solid #aaa; }
 
 @media (max-width: 32rem) {
