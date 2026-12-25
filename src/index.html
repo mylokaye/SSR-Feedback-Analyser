@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="An experimental customer feedback analyser inspired by semantic similarity rating research. Uses a MiniLM model to estimate likelihood to recommend from text.">
   <title>SSR Feedback Analyser · NPS</title>
+  <link rel="icon" href="./assets/person.bubble.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
@@ -21,6 +22,9 @@
           <div>
             <dt id="primary-label">Likelihood to Recommend</dt>
             <dd id="rating">—</dd>
+            <div id="rating-meter" class="rating-meter" hidden aria-hidden="true">
+              <span id="rating-meter-fill"></span>
+            </div>
           </div>
           <div>
             <dt id="secondary-label">NPS Category</dt>
