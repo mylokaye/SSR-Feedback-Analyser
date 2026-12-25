@@ -67,6 +67,7 @@ npx playwright test --browser=all
 
 - Ratings are semantic similarity estimates against the chosen reference statements. They are not calibrated probabilities and may not match customer survey answers. Test the approach against independently rated feedback before using it in reporting.
 - Results depend on the wording and representativeness of the reference statements. Users can edit them, but the app does not validate or calibrate a custom set.
+- Explicit negative wording receives a small context cue before embedding to reduce polarity flips. This is a safeguard, not a full sentiment classifier, and indirect criticism may still be misread.
 - The current interface and reference statements are designed for English.
 - A tied best rating stops the whole batch so that the app does not silently assign an arbitrary score.
 

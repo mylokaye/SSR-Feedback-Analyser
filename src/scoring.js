@@ -3,6 +3,7 @@ import { env, pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transfo
 import { nearestRating } from './ratings.js';
 
 const embeddingOptions = { pooling: 'mean', normalize: true };
+const explicitNegativePattern = /\b(?:unhelpful|unresolved|terrible|awful|poor|disappointed|dissatisfied|failed|failure)\b|\b(?:not|never|did\s+not|does\s+not|do\s+not|was\s+not|were\s+not|is\s+not|are\s+not|would\s+not|could\s+not|didn['’]t|doesn['’]t|don['’]t|wasn['’]t|weren['’]t|isn['’]t|aren['’]t|wouldn['’]t|couldn['’]t)\b(?:\W+\w+){0,2}\W+(?:helpful|good|great|excellent|satisfied|happy|responsive|reliable|quick|fast|fix(?:ed)?|solve(?:d)?|resolve(?:d)?|recommend(?:ed|ing)?|meet|deliver|respond|work|communicate)\b/i;
 env.allowLocalModels = false;
 env.backends.onnx.wasm.numThreads = 1;
 
@@ -41,7 +42,10 @@ async function analyse({ comments, statements }) {
     const referenceVectors = cache.vectors;
     const ratings = [];
     for (const comment of comments) {
-      const [response] = (await extractor(comment, embeddingOptions)).tolist();
+      const scoringText = explicitNegativePattern.test(comment)
+        ? `Negative customer feedback: ${comment}`
+        : comment;
+      const [response] = (await extractor(scoringText, embeddingOptions)).tolist();
       const rating = nearestRating(response, referenceVectors);
       if (rating === null) {
         reply({ type: 'ambiguous' });
