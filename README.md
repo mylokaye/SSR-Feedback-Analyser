@@ -73,6 +73,7 @@ npx playwright test --browser=all
 
 ## Acknowledgements
 
+- [Inter](https://github.com/rsms/inter) by Rasmus Andersson and the Inter Project Authors. The site serves the variable Latin font from [Fontsource](https://www.npmjs.com/package/@fontsource-variable/inter) locally under the [SIL Open Font License 1.1](src/assets/fonts/Inter-LICENSE.txt).
 - The rating approach was inspired by the research paper [“LLMs Reproduce Human Purchase Intent via Semantic Similarity Elicitation of Likert Ratings”](https://arxiv.org/abs/2510.08338) and the [Semantic Similarity Rating project from PyMC Labs](https://github.com/pymc-labs/semantic-similarity-rating). This repository adapts the reference-statement comparison approach to customer comments; it is an independent browser implementation.
 - Text embeddings are provided by [Transformers.js](https://github.com/huggingface/transformers.js) and the [Xenova/all-MiniLM-L6-v2 model](https://huggingface.co/Xenova/all-MiniLM-L6-v2), an ONNX-compatible version of [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2).
 - Browser testing uses [Playwright](https://playwright.dev/); type checking uses [TypeScript](https://www.typescriptlang.org/).
