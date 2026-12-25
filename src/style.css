@@ -363,5 +363,5 @@ dd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  textarea, button, .rating-meter > span { transition: none; }
+  textarea, button { transition: none; }
 }
