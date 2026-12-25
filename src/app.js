@@ -37,6 +37,7 @@ const storageNotice = requiredElement('#storage-notice', HTMLElement);
 /** @type {Worker | undefined} */
 let worker;
 let pendingCount = 0;
+let modelReady = false;
 
 /** @param {number} count */
 function setPending(count) {
@@ -113,21 +114,31 @@ function isRatingBatch(ratings) {
 
 /** @param {MessageEvent<AnalysisReply>} event */
 function handleWorkerMessage({ data, target }) {
-  if (target !== worker || !pendingCount) return;
+  if (target !== worker) return;
   switch (data?.type) {
     case 'ready':
-      showStatus('Analysing feedback…');
+      modelReady = true;
+      if (pendingCount) showStatus('Analysing feedback…');
+      else showStatus('Model ready.');
       return;
     case 'ambiguous':
+      if (!pendingCount) return;
       showStatus('Two or more ratings tied. Try more specific feedback or distinct reference statements.');
       setPending(0);
       return;
     case 'error':
-      stopAnalysis(data.stage === 'model'
-        ? 'Could not load the model. Check your connection and try again.'
-        : 'Could not score the feedback. Try fewer comments or reload the page.');
+      if (pendingCount) {
+        stopAnalysis(data.stage === 'model'
+          ? 'Could not load the model. Check your connection and try again.'
+          : 'Could not score the feedback. Try fewer comments or reload the page.');
+      } else {
+        worker?.terminate();
+        worker = undefined;
+        showStatus('Model download failed. Check your connection; it will retry when you analyse feedback.');
+      }
       return;
     case 'result':
+      if (!pendingCount) return;
       if (isRatingBatch(data.ratings)) {
         renderResults(data.ratings);
         setPending(0);
@@ -140,7 +151,7 @@ function handleWorkerMessage({ data, target }) {
 /** @param {AnalysisRequest} input */
 function startAnalysis(input) {
   setPending(input.comments.length);
-  showStatus(worker ? 'Analysing feedback…' : 'Loading the model… The first analysis needs a download.');
+  showStatus(modelReady ? 'Analysing feedback…' : 'Loading the model… The first analysis needs a download.');
   try {
     if (!worker) {
       worker = new Worker(new URL('./scoring.js', import.meta.url), { type: 'module' });
@@ -155,6 +166,33 @@ function startAnalysis(input) {
     worker.postMessage(input);
   } catch {
     stopAnalysis('Could not start analysis in this browser. Reload the page and try again.');
+  }
+}
+
+function prepareModel() {
+  if (worker || modelReady) return;
+  showStatus('Preparing the model in the background. First load needs an internet connection.');
+  try {
+    worker = new Worker(new URL('./scoring.js', import.meta.url), { type: 'module' });
+    worker.addEventListener('message', handleWorkerMessage);
+    worker.addEventListener('error', event => {
+      if (event.target === worker) {
+        worker?.terminate();
+        worker = undefined;
+        if (!pendingCount) showStatus('Model download failed. Check your connection; it will retry when you analyse feedback.');
+      }
+    });
+    worker.addEventListener('messageerror', event => {
+      if (event.target === worker) {
+        worker?.terminate();
+        worker = undefined;
+        if (!pendingCount) showStatus('Could not read model status. It will retry when you analyse feedback.');
+      }
+    });
+    worker.postMessage({ comments: [], statements: [] });
+  } catch {
+    worker = undefined;
+    showStatus('Could not start the model download. It will retry when you analyse feedback.');
   }
 }
 
@@ -249,3 +287,4 @@ form.addEventListener('submit', event => {
 
 restoreStatements();
 button.disabled = false;
+prepareModel();
