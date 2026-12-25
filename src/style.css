@@ -101,7 +101,7 @@ h1 {
   stroke-linejoin: round;
   stroke-width: 1.6;
 }
-.settings-button .gear-icon { fill: currentColor; stroke: none; }
+.settings-button .gear-icon { fill: none; stroke: currentColor; stroke-width: 1.4; }
 
 .site-dialog {
   inline-size: min(42rem, calc(100vw - 2rem));
