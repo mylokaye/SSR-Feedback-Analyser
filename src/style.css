@@ -134,8 +134,6 @@ h1 {
   color: #5d7188;
   font-size: 0.875rem;
 }
-.footer-icon-button { inline-size: 2.4rem; min-block-size: 2.4rem; padding: 0.45rem; }
-
 .brand-mark {
   flex: 0 0 auto;
   inline-size: 1em;
