@@ -51,6 +51,7 @@ npx playwright test --browser=all
 | Path | Purpose |
 | --- | --- |
 | [`src/index.html`](src/index.html) | Form, default reference statements and results markup. |
+| [`src/assets/person.bubble.svg`](src/assets/person.bubble.svg) | Logo mark displayed before the page title. |
 | [`src/app.js`](src/app.js) | Input validation, local reference storage, driver display and worker coordination. |
 | [`src/scoring.js`](src/scoring.js) | Worker that loads the embedding model and scores comments against reference statements. |
 | [`src/ratings.js`](src/ratings.js) | Similarity-based rating selection, tie detection and NPS summary calculations. |
