@@ -33,6 +33,7 @@ async function analyse({ comments, statements }) {
     }
 
     stage = 'inference';
+    if (comments.length === 0) return;
     if (!cache || statements.some((text, index) => text !== cache?.statements[index])) {
       const vectors = (await extractor(statements, embeddingOptions)).tolist();
       cache = { statements, vectors };
