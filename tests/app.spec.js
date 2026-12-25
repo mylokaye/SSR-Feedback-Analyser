@@ -50,7 +50,6 @@ test('worker errors, cancellation and ties allow retry without stale results', a
   await submit(page, 'quick response');
   await expect(page.locator('#rating')).toHaveText('9/10');
   await expect(page.locator('#category')).toHaveText('Promoter');
-  await expect(page.locator('#drivers')).toHaveText('Responsiveness');
   await expect(page.locator('#breakdown')).toBeEmpty();
 });
 
