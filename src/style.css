@@ -242,43 +242,50 @@ dl > div {
 }
 dd {
   margin: 0.5rem 0 0;
+}
+#category {
   font-size: 2.5rem;
   font-weight: 650;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
-
-#rating[data-category="Promoter"] { color: #18794e; }
-#rating[data-category="Passive"] { color: #905800; }
-#rating[data-category="Detractor"] { color: #b12923; }
-
-.rating-meter {
-  block-size: 0.375rem;
-  margin-top: 0.75rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #dce9f8;
+.rating-gauge-wrap { margin: 0.35rem 0 0; line-height: 1; }
+.rating-gauge { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
+.rating-gauge .gauge-track,
+.rating-gauge .gauge-active {
+  fill: none;
+  stroke-width: 20;
+  stroke-linecap: round;
 }
-.rating-meter[data-category="Promoter"] { background: #d8efe2; }
-.rating-meter[data-category="Passive"] { background: #f8e8c1; }
-.rating-meter[data-category="Detractor"] { background: #f8d8d4; }
-.rating-meter > span {
-  display: block;
-  block-size: 100%;
-  inline-size: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #3fa5ff 0%, #0077e6 100%);
-  transition: inline-size 320ms ease, background 220ms ease;
+.rating-gauge .gauge-track { stroke: #dfe8f2; }
+.rating-gauge .gauge-active {
+  stroke: #b12923;
+  stroke-dasharray: 455.53;
+  stroke-dashoffset: 455.53;
+  transition: stroke-dashoffset 360ms ease, stroke 220ms ease;
 }
-.rating-meter[data-category="Promoter"] > span {
-  background: linear-gradient(90deg, #34c77b 0%, #18794e 100%);
+.rating-gauge[data-category="Promoter"] .gauge-active { stroke: #18794e; }
+.rating-gauge[data-category="Passive"] .gauge-active { stroke: #b56d00; }
+.rating-gauge[data-category="Detractor"] .gauge-active { stroke: #b12923; }
+.rating-gauge .gauge-indicator {
+  fill: #b12923;
+  stroke: #f2f7fd;
+  stroke-width: 3;
 }
-.rating-meter[data-category="Passive"] > span {
-  background: linear-gradient(90deg, #f5b324 0%, #b56d00 100%);
+.rating-gauge[data-category="Promoter"] .gauge-indicator { fill: #18794e; }
+.rating-gauge[data-category="Passive"] .gauge-indicator { fill: #b56d00; }
+.rating-gauge[data-category="Detractor"] .gauge-indicator { fill: #b12923; }
+.rating-gauge .gauge-value {
+  fill: #0f1b2b;
+  font-size: 52px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
-.rating-meter[data-category="Detractor"] > span {
-  background: linear-gradient(90deg, #ef5b53 0%, #b12923 100%);
-}
+#rating[data-category="Promoter"] { fill: #18794e; }
+#rating[data-category="Passive"] { fill: #905800; }
+#rating[data-category="Detractor"] { fill: #b12923; }
+.rating-gauge .gauge-status { fill: #536980; font-size: 14px; font-weight: 600; }
+.rating-gauge .gauge-axis { fill: #60646c; font-size: 11px; font-variant-numeric: tabular-nums; }
 
 #category[data-category]:not([data-category=""]) {
   width: fit-content;

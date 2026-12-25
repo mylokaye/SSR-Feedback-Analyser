@@ -29,9 +29,14 @@ const closeDialog = requiredElement('#close-dialog', HTMLButtonElement);
 const statementKey = 'ssr-nps-reference-statements';
 const status = requiredElement('#status', HTMLElement);
 const modelStatus = requiredElement('#model-status', HTMLElement);
-const primaryValue = requiredElement('#rating', HTMLElement);
-const ratingMeter = requiredElement('#rating-meter', HTMLElement);
-const ratingMeterFill = requiredElement('#rating-meter-fill', HTMLElement);
+const ratingGauge = requiredElement('#rating-gauge', SVGSVGElement);
+const ratingGaugeTitle = requiredElement('#rating-gauge-title', SVGTitleElement);
+const primaryValue = requiredElement('#rating', SVGTextElement);
+const ratingGaugeActive = requiredElement('#rating-gauge-active', SVGPathElement);
+const ratingGaugeIndicator = requiredElement('#rating-gauge-indicator', SVGCircleElement);
+const ratingGaugeStatus = requiredElement('#rating-gauge-status', SVGTextElement);
+const ratingGaugeAxisMin = requiredElement('#rating-gauge-axis-min', SVGTextElement);
+const ratingGaugeAxisMax = requiredElement('#rating-gauge-axis-max', SVGTextElement);
 const secondaryValue = requiredElement('#category', HTMLElement);
 const primaryLabel = requiredElement('#primary-label', HTMLElement);
 const secondaryLabel = requiredElement('#secondary-label', HTMLElement);
@@ -43,6 +48,18 @@ const storageNotice = requiredElement('#storage-notice', HTMLElement);
 let worker;
 let pendingCount = 0;
 let modelReady = false;
+const gaugeRadius = 145;
+const gaugeArcLength = Math.PI * gaugeRadius;
+
+/** @param {number} value @param {number} minimum @param {number} maximum */
+function updateGauge(value, minimum, maximum) {
+  const progress = Math.max(0, Math.min(1, (value - minimum) / (maximum - minimum)));
+  const angle = Math.PI * (1 - progress);
+  ratingGaugeActive.style.strokeDasharray = String(gaugeArcLength);
+  ratingGaugeActive.style.strokeDashoffset = String(gaugeArcLength * (1 - progress));
+  ratingGaugeIndicator.setAttribute('cx', String(200 + gaugeRadius * Math.cos(angle)));
+  ratingGaugeIndicator.setAttribute('cy', String(160 - gaugeRadius * Math.sin(angle)));
+}
 
 /** @param {number} count */
 function setPending(count) {
@@ -104,17 +121,28 @@ function renderResults(ratings) {
   const { promoters, passives, detractors, nps } = summarizeRatings(ratings);
   primaryLabel.textContent = single ? 'Likelihood to Recommend' : 'Inferred NPS';
   secondaryLabel.textContent = single ? 'NPS Category' : 'Comments';
-  primaryValue.textContent = single ? ratings[0] + '/10' : (nps > 0 ? '+' : '') + nps;
+  const score = single ? ratings[0] : nps;
+  const displayScore = single ? `${score}/10` : (nps > 0 ? '+' : '') + nps;
   const category = promoters ? 'Promoter' : passives ? 'Passive' : 'Detractor';
-  primaryValue.dataset.category = single ? category : '';
-  ratingMeter.hidden = !single;
-  ratingMeter.dataset.category = single ? category : '';
-  ratingMeterFill.style.inlineSize = single ? `${ratings[0] * 10}%` : '0%';
+  const gaugeCategory = single ? category : nps > 0 ? 'Promoter' : nps < 0 ? 'Detractor' : 'Passive';
+  const minimum = single ? 0 : -100;
+  const maximum = single ? 10 : 100;
+  primaryValue.textContent = displayScore;
+  primaryValue.dataset.category = gaugeCategory;
+  ratingGauge.dataset.category = gaugeCategory;
+  ratingGaugeTitle.textContent = single
+    ? `Likelihood to Recommend: ${displayScore}, ${category}.`
+    : `Inferred NPS: ${displayScore}, from minus 100 to plus 100.`;
+  ratingGaugeStatus.textContent = single ? category : '';
+  ratingGaugeAxisMin.textContent = single ? '0' : '−100';
+  ratingGaugeAxisMax.textContent = single ? '10' : '+100';
+  ratingGaugeIndicator.removeAttribute('display');
+  updateGauge(score, minimum, maximum);
   secondaryValue.dataset.category = single ? category : '';
   secondaryValue.textContent = single ? category : String(ratings.length);
   breakdown.textContent = single ? '' : `Promoters ${promoters} · Passives ${passives} · Detractors ${detractors}`;
   const announcement = [
-    `${primaryLabel.textContent} ${primaryValue.textContent}.`,
+    `${primaryLabel.textContent} ${displayScore}.`,
     `${secondaryLabel.textContent} ${secondaryValue.textContent}.`,
     single ? '' : breakdown.textContent + '.',
   ];
@@ -126,11 +154,16 @@ function clearResults() {
   secondaryLabel.textContent = 'NPS Category';
   breakdown.textContent = '';
   primaryValue.dataset.category = '';
-  ratingMeter.hidden = true;
-  ratingMeter.dataset.category = '';
-  ratingMeterFill.style.inlineSize = '0%';
+  ratingGauge.removeAttribute('data-category');
+  primaryValue.textContent = '—';
+  ratingGaugeTitle.textContent = 'Likelihood to Recommend; no score yet';
+  ratingGaugeStatus.textContent = '';
+  ratingGaugeAxisMin.textContent = '0';
+  ratingGaugeAxisMax.textContent = '10';
+  ratingGaugeActive.style.strokeDashoffset = String(gaugeArcLength);
+  ratingGaugeIndicator.setAttribute('display', 'none');
   secondaryValue.dataset.category = '';
-  primaryValue.textContent = secondaryValue.textContent = '—';
+  secondaryValue.textContent = '—';
   showStatus('');
 }
 

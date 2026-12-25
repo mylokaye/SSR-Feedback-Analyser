@@ -6,8 +6,8 @@
   <meta name="description" content="An experimental customer feedback analyser inspired by semantic similarity rating research. Uses a MiniLM model to estimate likelihood to recommend from text.">
   <title>SSR Feedback Analyser · NPS</title>
   <link rel="icon" href="./assets/person.bubble.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=20261225-13">
-  <script type="module" src="./app.js?v=20261225-13"></script>
+  <link rel="stylesheet" href="./style.css?v=20261225-14">
+  <script type="module" src="./app.js?v=20261225-14"></script>
 </head>
 <body>
   <main>
@@ -37,10 +37,18 @@
         <dl>
           <div>
             <dt id="primary-label">Likelihood to Recommend</dt>
-            <dd id="rating">—</dd>
-            <div id="rating-meter" class="rating-meter" hidden aria-hidden="true">
-              <span id="rating-meter-fill"></span>
-            </div>
+            <dd class="rating-gauge-wrap">
+              <svg id="rating-gauge" class="rating-gauge" viewBox="0 0 400 210" role="img" aria-labelledby="rating-gauge-title">
+                <title id="rating-gauge-title">Likelihood to Recommend; no score yet</title>
+                <path class="gauge-track" d="M55 160 A145 145 0 0 1 345 160" />
+                <path id="rating-gauge-active" class="gauge-active" d="M55 160 A145 145 0 0 1 345 160" />
+                <circle id="rating-gauge-indicator" class="gauge-indicator" cx="55" cy="160" r="8" display="none" />
+                <text id="rating" class="gauge-value" x="200" y="137" text-anchor="middle">—</text>
+                <text id="rating-gauge-status" class="gauge-status" x="200" y="161" text-anchor="middle"></text>
+                <text id="rating-gauge-axis-min" class="gauge-axis" x="55" y="198" text-anchor="middle">0</text>
+                <text id="rating-gauge-axis-max" class="gauge-axis" x="345" y="198" text-anchor="middle">10</text>
+              </svg>
+            </dd>
           </div>
           <div>
             <dt id="secondary-label">NPS Category</dt>
@@ -120,7 +128,7 @@
     <p id="status" role="status"></p>
   </main>
   <footer class="site-footer">
-    <span>Experimental SSR prototype · MiniLM runs in your browser · v1.0.5</span>
+    <span>Experimental SSR prototype · MiniLM runs in your browser · v1.0.6</span>
   </footer>
 </body>
 </html>
