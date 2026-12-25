@@ -28,7 +28,6 @@ const secondaryValue = requiredElement('#category', HTMLElement);
 const primaryLabel = requiredElement('#primary-label', HTMLElement);
 const secondaryLabel = requiredElement('#secondary-label', HTMLElement);
 const breakdown = requiredElement('#breakdown', HTMLElement);
-const results = requiredElement('.results', HTMLElement);
 const drivers = requiredElement('#drivers', HTMLElement);
 const cancel = requiredElement('#cancel', HTMLButtonElement);
 const storageNotice = requiredElement('#storage-notice', HTMLElement);
@@ -73,7 +72,6 @@ function renderResults(ratings) {
   primaryValue.textContent = single ? ratings[0] + '/10' : (nps > 0 ? '+' : '') + nps;
   const category = promoters ? 'Promoter' : passives ? 'Passive' : 'Detractor';
   secondaryValue.dataset.category = single ? category : '';
-  results.hidden = false;
   secondaryValue.textContent = single ? category : String(ratings.length);
   breakdown.textContent = single ? '' : `Promoters ${promoters} · Passives ${passives} · Detractors ${detractors}`;
   const announcement = [
@@ -86,12 +84,13 @@ function renderResults(ratings) {
 }
 
 function clearResults() {
-  results.hidden = true;
   drivers.replaceChildren();
   primaryLabel.textContent = 'Likelihood to Recommend';
   secondaryLabel.textContent = 'NPS Category';
   breakdown.textContent = '';
+  secondaryValue.dataset.category = '';
   primaryValue.textContent = secondaryValue.textContent = '—';
+  drivers.textContent = 'No drivers detected';
   showStatus('');
 }
 

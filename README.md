@@ -1,6 +1,6 @@
 # SSR Feedback Analyser
 
-SSR Feedback Analyser is a small, static web app that turns English customer comments into an estimated 0–10 likelihood-to-recommend rating. It can also summarise multiple comments as an inferred NPS and identify experience drivers with phrase matching. The app is intended for exploration and prototyping; its text-based estimates are not a replacement for asking customers to rate their experience.
+SSR Feedback Analyser is an experimental static web app inspired by semantic similarity rating (SSR) research. It uses the MiniLM sentence-embedding model to compare English customer comments with reference statements and estimate a 0–10 likelihood-to-recommend rating. It can also summarise multiple comments as an inferred NPS and identify experience drivers with phrase matching. The app is intended for exploration and prototyping; its text-based estimates are not a replacement for asking customers to rate their experience.
 
 ## What it does
 
@@ -71,9 +71,10 @@ npx playwright test --browser=all
 
 ## Acknowledgements
 
-- The rating approach is informed by the [Semantic Similarity Rating project from PyMC Labs](https://github.com/pymc-labs/semantic-similarity-rating), which implements SSR methodology for mapping text to Likert-scale ratings. This repository is an independent browser implementation.
+- The rating approach was inspired by the research paper [“LLMs Reproduce Human Purchase Intent via Semantic Similarity Elicitation of Likert Ratings”](https://arxiv.org/abs/2510.08338) and the [Semantic Similarity Rating project from PyMC Labs](https://github.com/pymc-labs/semantic-similarity-rating). This repository adapts the reference-statement comparison approach to customer comments; it is an independent browser implementation.
 - Text embeddings are provided by [Transformers.js](https://github.com/huggingface/transformers.js) and the [Xenova/all-MiniLM-L6-v2 model](https://huggingface.co/Xenova/all-MiniLM-L6-v2), an ONNX-compatible version of [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2).
 - Browser testing uses [Playwright](https://playwright.dev/); type checking uses [TypeScript](https://www.typescriptlang.org/).
+- The app was coded with OpenAI Codex using GPT-6.3 Astra.
 
 ## License
 

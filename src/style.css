@@ -82,7 +82,8 @@ button:disabled, button[aria-disabled="true"] { opacity: 0.72; cursor: wait; }
 
 
 #status { margin: 0; }
-#status:not(:empty, .visually-hidden), .results { margin-top: 2rem; }
+#status:not(:empty, .visually-hidden) { margin-top: 2rem; }
+.results { grid-column: 1 / -1; margin-top: 0.5rem; }
 dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

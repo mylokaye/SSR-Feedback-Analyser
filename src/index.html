@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An experimental customer feedback analyser inspired by semantic similarity rating research. Uses a MiniLM model to estimate likelihood to recommend from text.">
   <title>SSR Feedback Analyser · NPS</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
@@ -15,6 +16,24 @@
         <label for="feedback">Customer feedback</label>
       </div>
       <textarea id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
+      <section class="results" aria-label="Feedback estimates">
+        <dl>
+          <div>
+            <dt id="primary-label">Likelihood to Recommend</dt>
+            <dd id="rating">—</dd>
+          </div>
+          <div>
+            <dt id="secondary-label">NPS Category</dt>
+            <dd id="category">—</dd>
+          </div>
+          <div class="drivers">
+            <dt>Experience Drivers</dt>
+            <dd id="drivers">No drivers detected</dd>
+          </div>
+        </dl>
+        <p id="breakdown" class="note"></p>
+        <p class="note">AI estimates based on the comments may differ from customers’ survey ratings.</p>
+      </section>
       <details id="references">
         <summary>Reference statements</summary>
         <fieldset aria-describedby="reference-help">
@@ -75,24 +94,6 @@
     </form>
     <noscript>Enable JavaScript to analyse feedback in your browser.</noscript>
     <p id="status" role="status"></p>
-    <section class="results" aria-label="Feedback estimates" hidden>
-      <dl>
-        <div>
-          <dt id="primary-label">Likelihood to Recommend</dt>
-          <dd id="rating">—</dd>
-        </div>
-        <div>
-          <dt id="secondary-label">NPS Category</dt>
-          <dd id="category">—</dd>
-        </div>
-        <div class="drivers">
-          <dt>Experience Drivers</dt>
-          <dd id="drivers">—</dd>
-        </div>
-      </dl>
-      <p id="breakdown" class="note"></p>
-      <p class="note">AI estimates based on the comments may differ from customers’ survey ratings.</p>
-    </section>
   </main>
 </body>
 </html>
