@@ -59,9 +59,9 @@ test('validation opens hidden references and reset restores the defaults', async
   await expect(page.locator('#feedback:invalid')).toHaveCount(1);
   const field = page.locator('#reference-4');
   const initial = await field.inputValue();
-  await page.locator('summary').click();
+  await page.locator('#open-references').click();
   await field.fill('    ');
-  await page.locator('summary').click();
+  await page.locator('#close-dialog').click();
   await submit(page, 'valid');
   await expect(field).toBeVisible();
   await expect(field).toBeFocused();
@@ -84,7 +84,7 @@ test('real worker scores batches, detects ties and refreshes edited references',
   await submit(page, '6\n7\n8\n9\n10\n9');
   await expect(page.locator('#rating')).toHaveText('+33');
   await expect(page.locator('#breakdown')).toHaveText('Promoters 3 · Passives 2 · Detractors 1');
-  await page.locator('summary').click();
+  await page.locator('#open-references').click();
   await page.locator('#reference-0').fill('duplicate');
   await submit(page, '6\n10');
   await expect(page.getByRole('status')).toContainText('tied');
@@ -100,7 +100,7 @@ test('blocked storage leaves editing available and explains the saving limit', a
     });
   });
   await page.goto('/');
-  await page.locator('summary').click();
+  await page.locator('#open-references').click();
   await page.locator('#reset-references').click();
   await expect(page.locator('#reference-0')).toBeEditable();
   await expect(page.getByRole('alert')).toContainText(/could not|cannot|unavailable|only/i);
@@ -188,7 +188,7 @@ test('accepts 100 trimmed comments at the total limit and guards duplicate submi
       };`,
   }));
   await page.goto('/');
-  await page.locator('summary').click();
+  await page.locator('#open-references').click();
   await page.locator('#reference-0').fill(' first ');
   await page.locator('#reference-10').fill(' final ');
   await page.locator('#reference-10').evaluate(field => field.parentElement.prepend(field));

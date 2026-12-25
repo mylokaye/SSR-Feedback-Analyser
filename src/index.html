@@ -6,14 +6,22 @@
   <meta name="description" content="An experimental customer feedback analyser inspired by semantic similarity rating research. Uses a MiniLM model to estimate likelihood to recommend from text.">
   <title>SSR Feedback Analyser · NPS</title>
   <link rel="icon" href="./assets/person.bubble.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=20261225-3">
-  <script type="module" src="./app.js?v=20261225-3"></script>
+  <link rel="stylesheet" href="./style.css?v=20261225-4">
+  <script type="module" src="./app.js?v=20261225-4"></script>
 </head>
 <body>
   <main>
     <header class="page-header">
       <h1><img class="brand-mark" src="./assets/person.bubble.svg" alt="" aria-hidden="true">SSR Feedback Analyser</h1>
-      <p id="model-status" class="model-status" data-state="preparing" role="status" aria-live="polite">Preparing model</p>
+      <div class="header-tools">
+        <p id="model-status" class="model-status" data-state="preparing" role="status" aria-live="polite">Preparing model</p>
+        <button type="button" id="open-references" class="settings-button" aria-label="Edit reference statements" title="Edit reference statements">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z" />
+            <path d="m19.4 13.5 1.1.85-1.1 1.9-1.35-.5a7.8 7.8 0 0 1-1.45.85l-.25 1.45h-2.2l-.4-1.4a7.4 7.4 0 0 1-1.65 0l-.65 1.25-2.05-.85.25-1.45a7.5 7.5 0 0 1-1.15-1.2l-1.45.2-.75-2.05 1.2-.8a7.4 7.4 0 0 1 .1-1.65L6.4 9.2l1.1-1.9 1.35.5a7.8 7.8 0 0 1 1.45-.85l.25-1.45h2.2l.4 1.4a7.4 7.4 0 0 1 1.65 0l.65-1.25 2.05.85-.25 1.45a7.5 7.5 0 0 1 1.15 1.2l1.45-.2.75 2.05-1.2.8a7.4 7.4 0 0 1-.1 1.65Z" />
+          </svg>
+        </button>
+      </div>
     </header>
     <form>
       <div class="input-heading">
@@ -36,9 +44,17 @@
         </dl>
         <p id="breakdown" class="note"></p>
       </section>
-      <details id="references">
-        <summary>Reference statements</summary>
-        <fieldset aria-describedby="reference-help">
+      <dialog id="site-dialog" class="site-dialog" aria-labelledby="dialog-title">
+        <div class="dialog-header">
+          <h2 id="dialog-title">About this tool</h2>
+          <button type="button" id="close-dialog" class="dialog-close" aria-label="Close dialog">×</button>
+        </div>
+        <section id="about-panel" class="dialog-panel">
+          <p>This experimental tool is inspired by semantic similarity rating research. It uses MiniLM in your browser to compare customer feedback with editable reference statements and estimate a 0–10 likelihood-to-recommend score; batches can also be summarised as inferred NPS.</p>
+          <p>These are estimates, not customer survey ratings. On first visit, the app downloads its model and runtime from Hugging Face and jsDelivr; submitted feedback is not sent to a project-owned server.</p>
+        </section>
+        <section id="references-panel" class="dialog-panel" hidden>
+          <fieldset aria-describedby="reference-help">
           <legend class="visually-hidden">Statements for recommendation ratings 0 to 10</legend>
           <p class="reference-help" id="reference-help">Edit one example for each rating. When browser storage is available, analysis saves your statements on this device.</p>
           <div class="reference-field">
@@ -86,8 +102,9 @@
             <textarea id="reference-10" rows="2" maxlength="500" required>Outstanding experience from start to finish. They exceeded my expectations and I recommend them to everyone.</textarea>
           </div>
           <button type="button" id="reset-references">Restore defaults</button>
-        </fieldset>
-      </details>
+          </fieldset>
+        </section>
+      </dialog>
       <p id="storage-notice" class="reference-help" role="alert"></p>
       <div class="actions">
         <button type="button" id="cancel" hidden>Cancel analysis</button>
@@ -97,5 +114,9 @@
     <noscript>Enable JavaScript to analyse feedback in your browser.</noscript>
     <p id="status" role="status"></p>
   </main>
+  <footer class="site-footer">
+    <span>Experimental SSR prototype · MiniLM runs in your browser</span>
+    <button type="button" id="open-about" class="footer-link">About this tool</button>
+  </footer>
 </body>
 </html>

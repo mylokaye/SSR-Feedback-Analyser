@@ -16,10 +16,16 @@ function requiredElement(selector, type) {
 const form = requiredElement('form', HTMLFormElement);
 const feedback = requiredElement('#feedback', HTMLTextAreaElement);
 const button = requiredElement('[type="submit"]', HTMLButtonElement);
-const referenceEditor = requiredElement('#references', HTMLDetailsElement);
 const referenceFields = Array.from({ length: 11 }, (_, rating) =>
   requiredElement(`#reference-${rating}`, HTMLTextAreaElement));
 const resetReferences = requiredElement('#reset-references', HTMLButtonElement);
+const siteDialog = requiredElement('#site-dialog', HTMLDialogElement);
+const dialogTitle = requiredElement('#dialog-title', HTMLHeadingElement);
+const aboutPanel = requiredElement('#about-panel', HTMLElement);
+const referencesPanel = requiredElement('#references-panel', HTMLElement);
+const openReferences = requiredElement('#open-references', HTMLButtonElement);
+const openAbout = requiredElement('#open-about', HTMLButtonElement);
+const closeDialog = requiredElement('#close-dialog', HTMLButtonElement);
 const statementKey = 'ssr-nps-reference-statements';
 const status = requiredElement('#status', HTMLElement);
 const modelStatus = requiredElement('#model-status', HTMLElement);
@@ -61,6 +67,15 @@ function showStatus(message, hidden = false) {
 function setModelStatus(state, label) {
   modelStatus.dataset.state = state;
   modelStatus.textContent = label;
+}
+
+/** @param {'about' | 'references'} view */
+function openSiteDialog(view) {
+  const showingReferences = view === 'references';
+  dialogTitle.textContent = showingReferences ? 'Reference statements' : 'About this tool';
+  aboutPanel.hidden = showingReferences;
+  referencesPanel.hidden = !showingReferences;
+  if (!siteDialog.open) siteDialog.showModal();
 }
 
 /** @param {string} message */
@@ -251,6 +266,7 @@ function readValidatedInput() {
   const blank = statements.indexOf('');
   if (blank !== -1) {
     const field = referenceFields[blank];
+    openSiteDialog('references');
     field.setCustomValidity('Enter a reference statement for rating ' + blank + '.');
     field.reportValidity();
     return;
@@ -270,9 +286,18 @@ form.addEventListener('input', event => {
   clearResults();
 });
 
-referenceEditor.addEventListener('invalid', () => {
-  referenceEditor.open = true;
+form.addEventListener('invalid', event => {
+  if (event.target instanceof HTMLTextAreaElement && referenceFields.includes(event.target)) {
+    openSiteDialog('references');
+  }
 }, true);
+
+openReferences.addEventListener('click', () => openSiteDialog('references'));
+openAbout.addEventListener('click', () => openSiteDialog('about'));
+closeDialog.addEventListener('click', () => siteDialog.close());
+siteDialog.addEventListener('click', event => {
+  if (event.target === siteDialog) siteDialog.close();
+});
 
 resetReferences.addEventListener('click', () => {
   referenceFields.forEach(field => {
