@@ -132,14 +132,7 @@ h1 {
   color: #5d7188;
   font-size: 0.875rem;
 }
-.footer-link {
-  min-block-size: auto;
-  padding: 0.35rem 0;
-  background: transparent;
-  color: #006bd6;
-  box-shadow: none;
-}
-.footer-link:hover:not([aria-disabled="true"], :disabled) { background: transparent; color: #004f9f; box-shadow: none; }
+.footer-icon-button { inline-size: 2.4rem; min-block-size: 2.4rem; padding: 0.45rem; }
 
 .brand-mark {
   flex: 0 0 auto;

@@ -6,8 +6,8 @@
   <meta name="description" content="An experimental customer feedback analyser inspired by semantic similarity rating research. Uses a MiniLM model to estimate likelihood to recommend from text.">
   <title>SSR Feedback Analyser · NPS</title>
   <link rel="icon" href="./assets/person.bubble.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=20261225-4">
-  <script type="module" src="./app.js?v=20261225-4"></script>
+  <link rel="stylesheet" href="./style.css?v=20261225-5">
+  <script type="module" src="./app.js?v=20261225-5"></script>
 </head>
 <body>
   <main>
@@ -25,7 +25,7 @@
     </header>
     <form>
       <div class="input-heading">
-        <label for="feedback">Customer feedback</label>
+          <label for="feedback">Feedback</label>
       </div>
       <textarea id="feedback" rows="4" maxlength="20000" required>The engineer was very helpful and fixed the problem, but we had to wait several days for a replacement part.</textarea>
       <section class="results" aria-label="Feedback estimates">
@@ -116,7 +116,12 @@
   </main>
   <footer class="site-footer">
     <span>Experimental SSR prototype · MiniLM runs in your browser</span>
-    <button type="button" id="open-about" class="footer-link">About this tool</button>
+    <button type="button" id="open-about" class="settings-button footer-icon-button" aria-label="About this tool" title="About this tool">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
+        <path d="M12 10.8v5.1M12 7.7v.1" />
+      </svg>
+    </button>
   </footer>
 </body>
 </html>
