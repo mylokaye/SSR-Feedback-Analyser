@@ -22,6 +22,7 @@ const referenceFields = Array.from({ length: 11 }, (_, rating) =>
 const resetReferences = requiredElement('#reset-references', HTMLButtonElement);
 const statementKey = 'ssr-nps-reference-statements';
 const status = requiredElement('#status', HTMLElement);
+const modelStatus = requiredElement('#model-status', HTMLElement);
 const primaryValue = requiredElement('#rating', HTMLElement);
 const ratingMeter = requiredElement('#rating-meter', HTMLElement);
 const ratingMeterFill = requiredElement('#rating-meter-fill', HTMLElement);
@@ -54,6 +55,12 @@ function setPending(count) {
 function showStatus(message, hidden = false) {
   status.classList.toggle('visually-hidden', hidden);
   status.textContent = message;
+}
+
+/** @param {'preparing' | 'ready' | 'error'} state @param {string} label */
+function setModelStatus(state, label) {
+  modelStatus.dataset.state = state;
+  modelStatus.textContent = label;
 }
 
 /** @param {string} message */
@@ -113,8 +120,8 @@ function handleWorkerMessage({ data, target }) {
   switch (data?.type) {
     case 'ready':
       modelReady = true;
+      setModelStatus('ready', 'Model ready');
       if (pendingCount) showStatus('Analysing feedback…');
-      else showStatus('Model ready.');
       return;
     case 'ambiguous':
       if (!pendingCount) return;
@@ -122,6 +129,7 @@ function handleWorkerMessage({ data, target }) {
       setPending(0);
       return;
     case 'error':
+      if (data.stage === 'model') setModelStatus('error', 'Model unavailable');
       if (pendingCount) {
         stopAnalysis(data.stage === 'model'
           ? 'Could not load the model. Check your connection and try again.'
@@ -146,16 +154,26 @@ function handleWorkerMessage({ data, target }) {
 /** @param {AnalysisRequest} input */
 function startAnalysis(input) {
   setPending(input.comments.length);
-  showStatus(modelReady ? 'Analysing feedback…' : 'Loading the model… The first analysis needs a download.');
+  if (modelReady) showStatus('Analysing feedback…');
+  else {
+    setModelStatus('preparing', 'Loading model');
+    showStatus('Loading the model… The first analysis needs a download.');
+  }
   try {
     if (!worker) {
       worker = new Worker(new URL('./scoring.js', import.meta.url), { type: 'module' });
       worker.addEventListener('message', handleWorkerMessage);
       worker.addEventListener('error', event => {
-        if (event.target === worker) stopAnalysis('Analysis failed to run. Check your connection or reload the page.');
+        if (event.target === worker) {
+          setModelStatus('error', 'Model unavailable');
+          stopAnalysis('Analysis failed to run. Check your connection or reload the page.');
+        }
       });
       worker.addEventListener('messageerror', event => {
-        if (event.target === worker) stopAnalysis('Could not read analysis results. Please try again.');
+        if (event.target === worker) {
+          setModelStatus('error', 'Model unavailable');
+          stopAnalysis('Could not read analysis results. Please try again.');
+        }
       });
     }
     worker.postMessage(input);
@@ -166,7 +184,7 @@ function startAnalysis(input) {
 
 function prepareModel() {
   if (worker || modelReady) return;
-  showStatus('Preparing the model in the background. First load needs an internet connection.');
+  setModelStatus('preparing', 'Preparing model');
   try {
     worker = new Worker(new URL('./scoring.js', import.meta.url), { type: 'module' });
     worker.addEventListener('message', handleWorkerMessage);
@@ -174,6 +192,7 @@ function prepareModel() {
       if (event.target === worker) {
         worker?.terminate();
         worker = undefined;
+        setModelStatus('error', 'Model unavailable');
         if (!pendingCount) showStatus('Model download failed. Check your connection; it will retry when you analyse feedback.');
       }
     });
@@ -181,12 +200,14 @@ function prepareModel() {
       if (event.target === worker) {
         worker?.terminate();
         worker = undefined;
+        setModelStatus('error', 'Model unavailable');
         if (!pendingCount) showStatus('Could not read model status. It will retry when you analyse feedback.');
       }
     });
     worker.postMessage({ comments: [], statements: [] });
   } catch {
     worker = undefined;
+    setModelStatus('error', 'Model unavailable');
     showStatus('Could not start the model download. It will retry when you analyse feedback.');
   }
 }
