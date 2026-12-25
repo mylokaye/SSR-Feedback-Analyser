@@ -6,12 +6,15 @@
   <meta name="description" content="An experimental customer feedback analyser inspired by semantic similarity rating research. Uses a MiniLM model to estimate likelihood to recommend from text.">
   <title>SSR Feedback Analyser · NPS</title>
   <link rel="icon" href="./assets/person.bubble.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js?v=20261225-2"></script>
+  <link rel="stylesheet" href="./style.css?v=20261225-3">
+  <script type="module" src="./app.js?v=20261225-3"></script>
 </head>
 <body>
   <main>
-    <h1><img class="brand-mark" src="./assets/person.bubble.svg" alt="" aria-hidden="true">SSR Feedback Analyser</h1>
+    <header class="page-header">
+      <h1><img class="brand-mark" src="./assets/person.bubble.svg" alt="" aria-hidden="true">SSR Feedback Analyser</h1>
+      <p id="model-status" class="model-status" data-state="preparing" role="status" aria-live="polite">Preparing model</p>
+    </header>
     <form>
       <div class="input-heading">
         <label for="feedback">Customer feedback</label>
