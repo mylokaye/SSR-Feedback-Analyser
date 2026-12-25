@@ -148,7 +148,7 @@ function handleWorkerMessage({ data, target }) {
     case 'ready':
       modelReady = true;
       setModelStatus('ready', 'Model ready');
-      if (pendingCount) showStatus('Analysing feedback…');
+      if (pendingCount) showStatus('Analysing feedback…', true);
       return;
     case 'ambiguous':
       if (!pendingCount) return;
@@ -184,7 +184,7 @@ function startAnalysis(input) {
   setPending(input.comments.length);
   if (modelReady) {
     setModelStatus('ready', 'Model ready');
-    showStatus('Analysing feedback…');
+    showStatus('Analysing feedback…', true);
   }
   else {
     setModelStatus('preparing', 'Loading model');
