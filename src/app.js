@@ -1,5 +1,4 @@
 import { summarizeRatings } from './ratings.js';
-import { detectDrivers } from './drivers.js';
 
 /** @import { AnalysisRequest, AnalysisReply } from '../types/analysis' */
 
@@ -30,7 +29,6 @@ const secondaryValue = requiredElement('#category', HTMLElement);
 const primaryLabel = requiredElement('#primary-label', HTMLElement);
 const secondaryLabel = requiredElement('#secondary-label', HTMLElement);
 const breakdown = requiredElement('#breakdown', HTMLElement);
-const drivers = requiredElement('#drivers', HTMLElement);
 const cancel = requiredElement('#cancel', HTMLButtonElement);
 const storageNotice = requiredElement('#storage-notice', HTMLElement);
 
@@ -85,13 +83,11 @@ function renderResults(ratings) {
     `${primaryLabel.textContent} ${primaryValue.textContent}.`,
     `${secondaryLabel.textContent} ${secondaryValue.textContent}.`,
     single ? '' : breakdown.textContent + '.',
-    drivers.children.length ? 'Drivers: ' + Array.from(drivers.children, chip => chip.textContent).join(', ') + '.' : 'No drivers detected.',
   ];
   showStatus(announcement.filter(Boolean).join(' '), true);
 }
 
 function clearResults() {
-  drivers.replaceChildren();
   primaryLabel.textContent = 'Likelihood to Recommend';
   secondaryLabel.textContent = 'NPS Category';
   breakdown.textContent = '';
@@ -101,7 +97,6 @@ function clearResults() {
   ratingMeterFill.style.inlineSize = '0%';
   secondaryValue.dataset.category = '';
   primaryValue.textContent = secondaryValue.textContent = '—';
-  drivers.textContent = 'No drivers detected';
   showStatus('');
 }
 
@@ -276,12 +271,6 @@ form.addEventListener('submit', event => {
   if (!input) return;
   clearResults();
   saveStatements(input.statements);
-  for (const name of detectDrivers(input.comments)) {
-    const chip = document.createElement('span');
-    chip.textContent = name;
-    drivers.append(chip);
-  }
-  if (!drivers.children.length) drivers.textContent = 'No drivers detected';
   startAnalysis(input);
 });
 
