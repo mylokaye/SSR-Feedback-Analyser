@@ -331,12 +331,12 @@ dd {
 [data-category="Detractor"] { color: #b12923; --badge: #ffe4e1; }
 .gauge-track, .gauge-active {
   fill: none;
-  stroke-width: 20;
   stroke-linecap: round;
 }
-.gauge-track { stroke: #c5d4e4; }
+.gauge-track { stroke: #c5d4e4; stroke-width: 20; }
 .gauge-active {
   stroke: currentColor;
+  stroke-width: 28;
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
 }
