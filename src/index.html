@@ -8,8 +8,8 @@
   <link rel="icon" href="./assets/person.bubble.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://huggingface.co" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=1.0.7">
-  <script type="module" src="./app.js?v=1.0.7"></script>
+  <link rel="stylesheet" href="./style.css?v=1.0.8">
+  <script type="module" src="./app.js?v=1.0.8"></script>
 </head>
 <body>
   <main>
@@ -35,11 +35,15 @@
       </div>
     </header>
     <form novalidate>
-      <div class="input-heading">
-        <label for="feedback">Feedback</label>
-      </div>
+      <label for="feedback">Feedback</label>
       <textarea id="feedback" rows="4" maxlength="20000" required aria-describedby="feedback-help" autocomplete="off">They helped a little, but the problems outweighed the benefits. I would hesitate to recommend them.</textarea>
       <span id="feedback-help" class="visually-hidden">Enter one English comment per line, up to 100 comments, 1,000 characters per comment and 20,000 characters in total.</span>
+      <div class="actions">
+        <span id="character-count"></span>
+        <button type="button" id="cancel" hidden>Cancel analysis</button>
+        <button type="submit" disabled>Analyse</button>
+      </div>
+      <p id="storage-notice" class="reference-help" role="alert"></p>
       <section class="results" aria-label="Feedback estimates">
         <dl>
           <div>
@@ -49,7 +53,7 @@
                 <title id="rating-gauge-title">Likelihood to Recommend; no score yet</title>
                 <path class="gauge-track" d="M55 160 A145 145 0 0 1 345 160" />
                 <path id="rating-gauge-active" class="gauge-active" pathLength="100" d="M55 160 A145 145 0 0 1 345 160" />
-                <circle id="rating-gauge-indicator" class="gauge-indicator" cx="55" cy="160" r="8" display="none" />
+                <circle id="rating-gauge-indicator" class="gauge-indicator" cx="55" cy="160" r="10" display="none" />
                 <text id="rating" class="gauge-value" x="200" y="142" text-anchor="middle">—</text>
                 <text id="rating-gauge-axis-min" class="gauge-axis" x="55" y="198" text-anchor="middle">0</text>
                 <text id="rating-gauge-axis-max" class="gauge-axis" x="345" y="198" text-anchor="middle">10</text>
@@ -127,17 +131,13 @@
           </fieldset>
         </section>
       </dialog>
-      <p id="storage-notice" class="reference-help" role="alert"></p>
-      <div class="actions">
-        <button type="button" id="cancel" hidden>Cancel analysis</button>
-        <button type="submit" disabled>Analyse</button>
-      </div>
     </form>
     <noscript>Enable JavaScript to analyse feedback in your browser.</noscript>
     <p id="status" role="status"></p>
   </main>
   <footer class="site-footer">
-    <span>Experimental SSR prototype · MiniLM runs in your browser · v1.0.7</span>
+    <span>Experimental SSR prototype · MiniLM runs in your browser</span>
+    <span>v1.0.8</span>
   </footer>
 </body>
 </html>

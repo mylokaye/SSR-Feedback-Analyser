@@ -17,6 +17,7 @@ test('worker errors, cancellation and ties allow retry without stale results', a
   await page.route('**/scoring.js', route => route.fulfill({
     contentType: 'text/javascript',
     body: `self.onmessage = ({data}) => {
+      if (!data.comments.length) return self.postMessage({ type: 'ready' });
       if (data.comments[0] === 'hang') return;
       const reply = {
         unknown: {type: 'unknown'},
@@ -35,7 +36,7 @@ test('worker errors, cancellation and ties allow retry without stale results', a
   for (const input of ['unknown', 'broken', 'invalid', 'incomplete']) {
     await submit(page, input);
     await expect(page.locator('#feedback')).toBeEditable();
-    await expect(page.getByRole('status')).toContainText(/fail|unexpected|invalid/i);
+    await expect(page.locator('#status')).toContainText(/fail|unexpected|invalid/i);
   }
   await submit(page, 'hang');
   const cancel = page.getByRole('button', { name: /cancel/i });
@@ -44,13 +45,13 @@ test('worker errors, cancellation and ties allow retry without stale results', a
   await expect(page.locator('[type=submit]')).toBeFocused();
   await expect(page.locator('#feedback')).toBeEditable();
   await submit(page, 'tie');
-  await expect(page.getByRole('status')).toContainText(/tied/i);
+  await expect(page.locator('#status')).toContainText(/tied/i);
   await submit(page, 'batch\nsecond');
   await expect(page.locator('#breakdown')).toContainText('Detractors 1');
   await submit(page, 'quick response');
   await expect(page.locator('#rating')).toHaveText('9/10');
   await expect(page.locator('#category')).toHaveText('Promoter');
-  await expect(page.locator('#breakdown')).toBeEmpty();
+  await expect(page.locator('#breakdown')).toContainText('very likely to recommend');
 });
 
 test('validation opens hidden references and reset restores the defaults', async ({ page }) => {
@@ -83,11 +84,12 @@ test('real worker scores batches, detects ties and refreshes edited references',
   await page.goto('/');
   await submit(page, '6\n7\n8\n9\n10\n9');
   await expect(page.locator('#rating')).toHaveText('+33');
-  await expect(page.locator('#breakdown')).toHaveText('Promoters 3 · Passives 2 · Detractors 1');
+  await expect(page.locator('#breakdown span')).toHaveText(['Promoters 3', 'Passives 2', 'Detractors 1']);
   await page.locator('#open-references').click();
   await page.locator('#reference-0').fill('duplicate');
+  await page.locator('#close-dialog').click();
   await submit(page, '6\n10');
-  await expect(page.getByRole('status')).toContainText('tied');
+  await expect(page.locator('#status')).toContainText('tied');
   await expect(page.locator('#rating')).toHaveText('—');
   await page.reload();
   await expect(page.locator('#reference-0')).toHaveValue('duplicate');
@@ -103,6 +105,7 @@ test('blocked storage leaves editing available and explains the saving limit', a
   await page.locator('#open-references').click();
   await page.locator('#reset-references').click();
   await expect(page.locator('#reference-0')).toBeEditable();
+  await page.locator('#close-dialog').click();
   await expect(page.getByRole('alert')).toContainText(/could not|cannot|unavailable|only/i);
 });
 
@@ -113,7 +116,7 @@ test('failed model downloads and inference errors give different recovery advice
       }`);
   await page.goto('/');
   await submit(page, 'quality');
-  await expect(page.getByRole('status')).toContainText(/connection/i);
+  await expect(page.locator('#status')).toContainText(/connection/i);
   await expect(page.locator('#feedback')).toBeEditable();
   await mockModel(page, `
       export async function pipeline() {
@@ -121,8 +124,8 @@ test('failed model downloads and inference errors give different recovery advice
       }`);
   await submit(page, 'quality');
   await expect(page.locator('#feedback')).toBeEditable();
-  await expect(page.getByRole('status')).not.toContainText(/connection/i);
-  await expect(page.getByRole('status')).toContainText(/fail|could not/i);
+  await expect(page.locator('#status')).not.toContainText(/connection/i);
+  await expect(page.locator('#status')).toContainText(/fail|could not/i);
 });
 
 test('rejects too many comments and ignores corrupt stored statements', async ({ page }) => {
@@ -177,8 +180,8 @@ test('accepts 100 trimmed comments at the total limit and guards duplicate submi
     body: `
       let requests = 0;
       self.onmessage = ({data: {comments, statements}}) => {
+        if (!comments.length) return self.postMessage({type: 'ready'});
         requests++;
-        self.postMessage({type: 'ready'});
         setTimeout(() => {
           const valid = requests === 1 && comments.length === 100 &&
             comments[0].length === 1000 && comments[99] === 'last' &&
@@ -192,6 +195,7 @@ test('accepts 100 trimmed comments at the total limit and guards duplicate submi
   await page.locator('#reference-0').fill(' first ');
   await page.locator('#reference-10').fill(' final ');
   await page.locator('#reference-10').evaluate(field => field.parentElement.prepend(field));
+  await page.locator('#close-dialog').click();
   const input = ['a'.repeat(1000), ...Array(98).fill('b'.repeat(192)), ' last '].join('\n');
   await page.locator('#feedback').fill(input.padEnd(20000));
   await page.locator('form').evaluate(form => {
@@ -200,4 +204,44 @@ test('accepts 100 trimmed comments at the total limit and guards duplicate submi
   });
   await expect(page.locator('#rating')).toHaveText('+100');
   await expect(page.locator('#category')).toHaveText('100');
+});
+
+test('feedback controls and results fit phones, tablets and desktop', async ({ page }) => {
+  await page.route('**/scoring.js', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `self.onmessage = ({data: {comments}}) => {
+      self.postMessage(comments.length
+        ? {type: 'result', ratings: comments.map((_, i) => i ? 10 : 4)}
+        : {type: 'ready'});
+    };`,
+  }));
+  await page.goto('/');
+  const feedback = page.locator('#feedback');
+  const sample = await feedback.inputValue();
+  const counter = page.locator('#character-count');
+  await expect(counter).toHaveText(`${sample.length} / 20,000 characters`);
+  for (const width of [320, 375, 430, 624, 625, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await feedback.fill('');
+    await expect(counter).toHaveText('0 / 20,000 characters');
+    await expect(page.locator('#breakdown')).toBeEmpty();
+    for (const input of [sample, 'first\nsecond']) {
+      await submit(page, input);
+      const batch = input.includes('\n');
+      await expect(page.locator('#rating')).toHaveText(batch ? '0' : '4/10');
+      await expect(page.locator('#breakdown')).toContainText(batch ? 'Promoters 1' : 'unlikely to recommend');
+      const layout = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        return {
+          fits: document.documentElement.scrollWidth <= innerWidth,
+          stacked: rect('.category-card').top >= rect('.rating-gauge').bottom,
+          actionsAboveResults: rect('.actions').bottom <= rect('.results').top,
+          counterClear: rect('#character-count').right <= rect('[type=submit]').left,
+        };
+      });
+      expect(layout, `Viewport ${width}px`).toEqual({
+        fits: true, stacked: width <= 624, actionsAboveResults: true, counterClear: true,
+      });
+    }
+  }
 });

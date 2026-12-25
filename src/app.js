@@ -15,6 +15,7 @@ function requiredElement(selector, type) {
 
 const form = requiredElement('form', HTMLFormElement);
 const feedback = requiredElement('#feedback', HTMLTextAreaElement);
+const characterCount = requiredElement('#character-count', HTMLElement);
 const button = requiredElement('[type="submit"]', HTMLButtonElement);
 const referenceFields = Array.from({ length: 11 }, (_, rating) =>
   requiredElement(`#reference-${rating}`, HTMLTextAreaElement));
@@ -49,6 +50,15 @@ const storageNotice = requiredElement('#storage-notice', HTMLElement);
 let worker;
 let pendingCount = 0;
 let modelReady = false;
+
+const numberFormat = new Intl.NumberFormat('en-GB');
+function updateCharacterCount() {
+  characterCount.textContent = `${numberFormat.format(feedback.textLength)} / ${numberFormat.format(feedback.maxLength)} characters`;
+}
+
+feedback.addEventListener('input', updateCharacterCount);
+window.addEventListener('pageshow', updateCharacterCount);
+updateCharacterCount();
 
 // Use the SVG path for both the fill and the dot so they stay aligned.
 /** @param {number} value @param {number} minimum @param {number} maximum */
@@ -153,6 +163,12 @@ function stopAnalysis(message, failureLabel = 'Model unavailable') {
   }
 }
 
+const interpretations = {
+  Detractor: 'The customer is unlikely to recommend you.',
+  Passive: 'The customer may recommend you, but has reservations.',
+  Promoter: 'The customer is very likely to recommend you.',
+};
+
 /** @param {number[]} ratings */
 function renderResults(ratings) {
   const single = ratings.length === 1;
@@ -176,13 +192,24 @@ function renderResults(ratings) {
   updateGauge(score, minimum, maximum);
   secondaryValue.dataset.category = single ? category : '';
   secondaryValue.textContent = single ? category : String(ratings.length);
-  breakdown.textContent = single ? '' : `Promoters ${promoters} · Passives ${passives} · Detractors ${detractors}`;
+  const counts = Object.entries({ Promoters: promoters, Passives: passives, Detractors: detractors });
+  if (single) {
+    breakdown.textContent = interpretations[category];
+  } else {
+    breakdown.replaceChildren(...counts.map(([label, count]) => {
+      const item = document.createElement('span');
+      const value = document.createElement('strong');
+      value.textContent = String(count);
+      item.append(label + ' ', value);
+      return item;
+    }));
+  }
   const announcement = [
     `${primaryLabel.textContent} ${displayScore}.`,
     `${secondaryLabel.textContent} ${secondaryValue.textContent}.`,
-    single ? '' : breakdown.textContent + '.',
+    single ? interpretations[category] : counts.map(pair => pair.join(' ')).join(', ') + '.',
   ];
-  showStatus(announcement.filter(Boolean).join(' '), true);
+  showStatus(announcement.join(' '), true);
 }
 
 function clearResults() {
