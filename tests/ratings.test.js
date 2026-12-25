@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { nearestRating, summarizeRatings } from '../ssr-feedback-analyser/dist/ratings.js';
+import { nearestRating, summarizeRatings } from '../src/ratings.js';
 
 const vectors = Array.from({ length: 11 }, (_, rating) =>
   Array.from({ length: 11 }, (_, index) => Number(index === rating)));

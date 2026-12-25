@@ -5,3 +5,14 @@ playwright-report/
 .desloppify/
 .health/
 scorecard.png
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.idea/
+*.log
+
+# Generated test and coverage output
+coverage/
+blob-report/

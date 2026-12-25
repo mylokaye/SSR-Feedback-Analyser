@@ -11,7 +11,7 @@ let extractor;
 /** @type {{ statements: string[], vectors: number[][] } | undefined} */
 let cache;
 
-/** @import { AnalysisRequest, AnalysisReply } from '../../types/analysis' */
+/** @import { AnalysisRequest, AnalysisReply } from '../types/analysis' */
 
 /** @param {AnalysisReply} message */
 function reply(message) {

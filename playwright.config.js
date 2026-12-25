@@ -6,7 +6,7 @@ export default defineConfig({
   testMatch: '**/*.spec.js',
   use: { baseURL },
   webServer: {
-    command: 'python3 -m http.server 8139 --bind 127.0.0.1 --directory ssr-feedback-analyser/dist',
+    command: 'python3 -m http.server 8139 --bind 127.0.0.1 --directory src',
     url: baseURL,
     stderr: 'ignore',
   },

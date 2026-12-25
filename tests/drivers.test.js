@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { detectDrivers } from '../ssr-feedback-analyser/dist/drivers.js';
-import phrases from '../ssr-feedback-analyser/dist/driver-phrases.js';
+import { detectDrivers } from '../src/drivers.js';
+import phrases from '../src/driver-phrases.js';
 
 test('all configured phrases identify their own driver', () => {
   for (const [driver, cues] of Object.entries(phrases)) {

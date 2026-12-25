@@ -8,5 +8,5 @@
     "module": "ESNext",
     "lib": ["ES2022", "DOM"]
   },
-  "include": ["ssr-feedback-analyser/dist/*.js", "types/*.d.ts"]
+  "include": ["src/*.js", "types/*.d.ts"]
 }

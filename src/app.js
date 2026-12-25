@@ -1,7 +1,7 @@
 import { summarizeRatings } from './ratings.js';
 import { detectDrivers } from './drivers.js';
 
-/** @import { AnalysisRequest, AnalysisReply } from '../../types/analysis' */
+/** @import { AnalysisRequest, AnalysisReply } from '../types/analysis' */
 
 /**
  * @template {Element} T

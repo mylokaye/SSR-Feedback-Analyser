@@ -1,42 +1,37 @@
-# SSR Predictor
+# SSR Feedback Analyser
 
-SSR Feedback Analyser is a static browser app for exploring English customer feedback. It identifies topics such as responsiveness, quality and value, and estimates how likely a customer is to recommend the business from the text of their comment.
+SSR Feedback Analyser is a small, static web app that turns English customer comments into an estimated 0–10 likelihood-to-recommend rating. It can also summarise multiple comments as an inferred NPS and identify experience drivers with phrase matching. The app is intended for exploration and prototyping; its text-based estimates are not a replacement for asking customers to rate their experience.
+
+## What it does
+
+- Accepts up to 100 comments, one per line, with a maximum of 1,000 characters per comment and 20,000 characters total.
+- Compares comments with 11 editable reference statements, one for each rating from 0 to 10.
+- For one comment, displays its estimated rating and NPS category. For multiple comments, displays promoter, passive and detractor counts and an inferred NPS.
+- Detects eight experience drivers using editable phrase lists: Responsiveness, Communication, Expertise, Understanding of needs, Quality, Reliability, Ease of doing business and Value.
+- Saves edited reference statements in the browser’s local storage when analysis is run or defaults are restored. It does not save submitted feedback.
+
+## How analysis works
+
+1. The page validates the comments and reference statements, then sends them to a JavaScript web worker.
+2. The worker uses Transformers.js and the quantized `Xenova/all-MiniLM-L6-v2` model to create text embeddings. It compares each comment embedding with the 11 reference embeddings using cosine similarity and the SSR-style rating distribution, then selects the highest-scoring rating.
+3. If two or more ratings tie for a comment, the run is marked ambiguous rather than choosing one. Otherwise, the page shows the rating or calculates inferred NPS as `100 × (promoters − detractors) ÷ comments`, rounded to the nearest integer. Promoters are ratings 9–10, passives 7–8 and detractors 0–6.
+4. Separately, driver detection looks for phrases from the driver catalogue in the comments. It reports each matching driver once; this is phrase matching, not a learned driver classifier or sentiment analysis.
+
+Model inference runs in the browser. The first analysis needs an internet connection to load the Transformers.js library from jsDelivr and model files from Hugging Face. Feedback is not sent to this project or to a project-owned server. The app may be unsuitable for sensitive feedback if your organisation does not permit downloading model assets from those services.
 
 ## Run locally
 
-From the repository root, start a static server and open [localhost on port 8000](http://localhost:8000).
+The app has no build step. Use Node.js 22 or later, npm and Python 3 for development and tests. To run the app, serve `src/` over HTTP (ES modules and web workers need an HTTP origin):
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1 --directory ssr-feedback-analyser/dist
+python3 -m http.server 8000 --bind 127.0.0.1 --directory src
 ```
 
-Enter one comment per line, up to 100 comments and 1,000 characters per comment, with a total input limit of 20,000 characters. The app runs without a build step. It needs network access to load Transformers.js and download the MiniLM model. Comments are processed locally in the browser. Cancel analysis stops the worker and leaves the input available for editing. The next run starts a fresh worker.
+Then open <http://127.0.0.1:8000> in a modern browser.
 
-The app saves only reference statements in local storage when you analyse feedback or restore defaults. If storage is blocked, the app displays a warning and uses your edits for the current page.
+## Test
 
-## How it works
-
-- **Recommendation scoring** uses Semantic Similarity Rating (SSR). A MiniLM model compares each comment with 11 editable reference statements representing ratings from 0 to 10. The closest match determines the estimated rating. If ratings tie for any comment, the app reports the ambiguity and stops scoring that submission.
-- **NPS categories** are detractor (0–6), passive (7–8) and promoter (9–10). One comment returns a rating and category. Multiple comments return category counts and a rounded estimated NPS, calculated as 100 × (promoters − detractors) ÷ total comments. These are text-based estimates. Validate them against survey responses before using them for reporting.
-- **Driver detection** matches phrases in the comments and reports the driver names found anywhere in the submission. The eight drivers cover responsiveness, communication, expertise, understanding of needs, quality, reliability, ease of doing business and value.
-
-## Repository files
-
-| File | What it does |
-| --- | --- |
-| [README.md](README.md) | Explains what the analyser does, how to run it and where to make changes. |
-| [index.html](ssr-feedback-analyser/dist/index.html) | Provides the feedback form, the default recommendation statements and the results layout. |
-| [style.css](ssr-feedback-analyser/dist/style.css) | Defines the page layout, typography and responsive styles. |
-| [app.js](ssr-feedback-analyser/dist/app.js) | Validates input, stores edited reference statements in the browser, runs driver detection, sends comments to the scoring worker and displays results. |
-| [scoring.js](ssr-feedback-analyser/dist/scoring.js) | Runs MiniLM in a web worker, compares comments with the reference statements and returns ratings in comment order. |
-| [ratings.js](ssr-feedback-analyser/dist/ratings.js) | Selects the closest rating, checks for ties and calculates category counts and estimated NPS. |
-| [drivers.js](ssr-feedback-analyser/dist/drivers.js) | Normalises comments and phrases, then returns the names of drivers with matching phrases. |
-| [driver-phrases.js](ssr-feedback-analyser/dist/driver-phrases.js) | Holds the editable phrase lists, grouped by driver. Update this file directly to change what the analyser matches. |
-| [tests](tests/) | Covers driver matching, rating calculations, form validation and worker behaviour. |
-
-## Run the tests
-
-Use Node.js 22 or later, npm and Python 3. These tools are for development only. The static app has no build step.
+Install the project dependencies and Chromium’s Playwright shell:
 
 ```sh
 npm ci
@@ -44,11 +39,42 @@ npx playwright install chromium --only-shell
 npm test
 ```
 
-The test command checks JavaScript types against [the shared worker contract](types/analysis.d.ts), runs the Node.js tests and launches Chromium. The browser tests start their own server on port 8139. They use controlled worker messages or replace the remote model with deterministic vectors, so no model download is needed. To run the browser tests across all three engines, use the following commands.
+`npm test` checks JavaScript types, runs the Node.js unit tests and runs browser tests. The browser tests use controlled worker messages or deterministic model vectors, so they do not need to download the real model. To run browser tests in all three Playwright engines:
 
 ```sh
 npx playwright install chromium firefox webkit
 npx playwright test --browser=all
 ```
 
-For a live model check, submit a default reference as feedback and compare the estimate with its rating. Submitting all 11 defaults, one per line, should give seven detractors, two passives, two promoters and an estimated NPS of −45. This checks the scoring path. Predictive accuracy requires independently rated feedback.
+## Project layout
+
+| Path | Purpose |
+| --- | --- |
+| [`src/index.html`](src/index.html) | Form, default reference statements and results markup. |
+| [`src/app.js`](src/app.js) | Input validation, local reference storage, driver display and worker coordination. |
+| [`src/scoring.js`](src/scoring.js) | Worker that loads the embedding model and scores comments against reference statements. |
+| [`src/ratings.js`](src/ratings.js) | Similarity-based rating selection, tie detection and NPS summary calculations. |
+| [`src/drivers.js`](src/drivers.js) | Normalises text and matches driver phrases. |
+| [`src/driver-phrases.js`](src/driver-phrases.js) | Editable phrase catalogue used for driver detection. |
+| [`src/style.css`](src/style.css) | Layout, typography and responsive styling. |
+| [`tests/`](tests/) | Unit and browser tests. |
+| [`types/`](types/) | Shared request/reply types used to type-check the worker interface. |
+| [`playwright.config.js`](playwright.config.js) | Browser test configuration and local test server. |
+
+## Limitations
+
+- Ratings are semantic similarity estimates against the chosen reference statements. They are not calibrated probabilities and may not match customer survey answers. Test the approach against independently rated feedback before using it in reporting.
+- Results depend on the wording and representativeness of the reference statements. Users can edit them, but the app does not validate or calibrate a custom set.
+- The phrase catalogue can miss paraphrases and can match a phrase without understanding its context or sentiment.
+- The current interface, reference statements and driver phrases are designed for English.
+- A tied best rating stops the whole batch so that the app does not silently assign an arbitrary score.
+
+## Acknowledgements
+
+- The rating approach is informed by the [Semantic Similarity Rating project from PyMC Labs](https://github.com/pymc-labs/semantic-similarity-rating), which implements SSR methodology for mapping text to Likert-scale ratings. This repository is an independent browser implementation.
+- Text embeddings are provided by [Transformers.js](https://github.com/huggingface/transformers.js) and the [Xenova/all-MiniLM-L6-v2 model](https://huggingface.co/Xenova/all-MiniLM-L6-v2), an ONNX-compatible version of [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2).
+- Browser testing uses [Playwright](https://playwright.dev/); type checking uses [TypeScript](https://www.typescriptlang.org/).
+
+## License
+
+No license has been added to this repository. Public visibility alone does not grant permission to reuse or redistribute its code. Choose and add a license before presenting it as an open-source project.
