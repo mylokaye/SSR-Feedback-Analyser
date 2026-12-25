@@ -29,12 +29,13 @@ const closeDialog = requiredElement('#close-dialog', HTMLButtonElement);
 const statementKey = 'ssr-nps-reference-statements';
 const status = requiredElement('#status', HTMLElement);
 const modelStatus = requiredElement('#model-status', HTMLElement);
+const modelError = requiredElement('#model-error', HTMLButtonElement);
+const errorDetail = requiredElement('#error-detail', HTMLElement);
 const ratingGauge = requiredElement('#rating-gauge', SVGSVGElement);
 const ratingGaugeTitle = requiredElement('#rating-gauge-title', SVGTitleElement);
 const primaryValue = requiredElement('#rating', SVGTextElement);
 const ratingGaugeActive = requiredElement('#rating-gauge-active', SVGPathElement);
 const ratingGaugeIndicator = requiredElement('#rating-gauge-indicator', SVGCircleElement);
-const ratingGaugeStatus = requiredElement('#rating-gauge-status', SVGTextElement);
 const ratingGaugeAxisMin = requiredElement('#rating-gauge-axis-min', SVGTextElement);
 const ratingGaugeAxisMax = requiredElement('#rating-gauge-axis-max', SVGTextElement);
 const secondaryValue = requiredElement('#category', HTMLElement);
@@ -48,17 +49,15 @@ const storageNotice = requiredElement('#storage-notice', HTMLElement);
 let worker;
 let pendingCount = 0;
 let modelReady = false;
-const gaugeRadius = 145;
-const gaugeArcLength = Math.PI * gaugeRadius;
 
+// Use the SVG path for both the fill and the dot so they stay aligned.
 /** @param {number} value @param {number} minimum @param {number} maximum */
 function updateGauge(value, minimum, maximum) {
-  const progress = Math.max(0, Math.min(1, (value - minimum) / (maximum - minimum)));
-  const angle = Math.PI * (1 - progress);
-  ratingGaugeActive.style.strokeDasharray = String(gaugeArcLength);
-  ratingGaugeActive.style.strokeDashoffset = String(gaugeArcLength * (1 - progress));
-  ratingGaugeIndicator.setAttribute('cx', String(200 + gaugeRadius * Math.cos(angle)));
-  ratingGaugeIndicator.setAttribute('cy', String(160 - gaugeRadius * Math.sin(angle)));
+  const progress = (value - minimum) / (maximum - minimum);
+  const point = ratingGaugeActive.getPointAtLength(ratingGaugeActive.getTotalLength() * progress);
+  ratingGaugeActive.style.strokeDashoffset = String(100 * (1 - progress));
+  ratingGaugeIndicator.setAttribute('cx', String(point.x));
+  ratingGaugeIndicator.setAttribute('cy', String(point.y));
 }
 
 /** @param {number} count */
@@ -66,6 +65,7 @@ function setPending(count) {
   pendingCount = count;
   const busy = count > 0;
   feedback.readOnly = busy;
+  ratingGauge.setAttribute('aria-busy', String(busy));
   for (const field of referenceFields) field.readOnly = busy;
   resetReferences.disabled = busy;
   if (busy) button.setAttribute('aria-disabled', 'true');
@@ -80,16 +80,50 @@ function showStatus(message, hidden = false) {
   status.textContent = message;
 }
 
-/** @param {'preparing' | 'ready' | 'error'} state @param {string} label @param {string} detail */
+/** @param {'preparing' | 'ready' | 'idle' | 'error'} state @param {string} label @param {string} detail */
 function setModelStatus(state, label, detail = '') {
+  hideErrorDetail();
+  modelStatus.hidden = Boolean(detail);
   modelStatus.dataset.state = state;
   modelStatus.textContent = label;
-  if (detail) {
-    modelStatus.title = detail;
-    modelStatus.setAttribute('aria-label', `${label}. ${detail}`);
-  } else {
-    modelStatus.removeAttribute('title');
-    modelStatus.removeAttribute('aria-label');
+  modelError.hidden = !detail;
+  modelError.textContent = detail ? label : '';
+  errorDetail.textContent = detail;
+  if (detail) showStatus(`${label}. ${detail}`, true);
+}
+
+function hideErrorDetail() {
+  if (errorDetail.hidePopover) errorDetail.hidePopover();
+  else errorDetail.hidden = true;
+}
+
+// Support keyboard, touch and hover even without interest invokers.
+if (!('interestForElement' in modelError)) {
+  function showDetail() {
+    if (errorDetail.showPopover) errorDetail.showPopover();
+    else errorDetail.hidden = false;
+  }
+  modelError.addEventListener('focus', showDetail);
+  modelError.addEventListener('pointerenter', showDetail);
+  modelError.addEventListener('blur', hideErrorDetail);
+  let dismissTimer = 0;
+  for (const element of [modelError, errorDetail]) {
+    element.addEventListener('pointerenter', () => clearTimeout(dismissTimer));
+    element.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'touch' && !modelError.matches(':focus-visible')) {
+        dismissTimer = window.setTimeout(hideErrorDetail, 250);
+      }
+    });
+  }
+  if (!('showPopover' in HTMLElement.prototype)) {
+    errorDetail.hidden = true;
+    modelError.addEventListener('click', showDetail);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') hideErrorDetail();
+    });
+    document.addEventListener('pointerdown', event => {
+      if (event.target !== modelError && event.target !== errorDetail) hideErrorDetail();
+    });
   }
 }
 
@@ -99,19 +133,23 @@ function openSiteDialog(view) {
   dialogTitle.textContent = showingReferences ? 'Reference statements' : 'About this tool';
   aboutPanel.hidden = showingReferences;
   referencesPanel.hidden = !showingReferences;
-  if (!siteDialog.open) siteDialog.showModal();
+  if (!siteDialog.open) {
+    siteDialog.showModal();
+    siteDialog.scrollTop = 0;
+  }
 }
 
 /** @param {string} message @param {string | null} failureLabel */
 function stopAnalysis(message, failureLabel = 'Model unavailable') {
   worker?.terminate();
   worker = undefined;
+  modelReady = false;
   setPending(0);
   if (failureLabel) {
     setModelStatus('error', failureLabel, message);
-    showStatus('');
   } else {
-    showStatus(message);
+    setModelStatus('idle', 'Model idle');
+    showStatus(message, true);
   }
 }
 
@@ -128,12 +166,10 @@ function renderResults(ratings) {
   const minimum = single ? 0 : -100;
   const maximum = single ? 10 : 100;
   primaryValue.textContent = displayScore;
-  primaryValue.dataset.category = gaugeCategory;
   ratingGauge.dataset.category = gaugeCategory;
   ratingGaugeTitle.textContent = single
     ? `Likelihood to Recommend: ${displayScore}, ${category}.`
     : `Inferred NPS: ${displayScore}, from minus 100 to plus 100.`;
-  ratingGaugeStatus.textContent = single ? category : '';
   ratingGaugeAxisMin.textContent = single ? '0' : '−100';
   ratingGaugeAxisMax.textContent = single ? '10' : '+100';
   ratingGaugeIndicator.removeAttribute('display');
@@ -153,14 +189,11 @@ function clearResults() {
   primaryLabel.textContent = 'Likelihood to Recommend';
   secondaryLabel.textContent = 'NPS Category';
   breakdown.textContent = '';
-  primaryValue.dataset.category = '';
   ratingGauge.removeAttribute('data-category');
   primaryValue.textContent = '—';
   ratingGaugeTitle.textContent = 'Likelihood to Recommend; no score yet';
-  ratingGaugeStatus.textContent = '';
   ratingGaugeAxisMin.textContent = '0';
   ratingGaugeAxisMax.textContent = '10';
-  ratingGaugeActive.style.strokeDashoffset = String(gaugeArcLength);
   ratingGaugeIndicator.setAttribute('display', 'none');
   secondaryValue.dataset.category = '';
   secondaryValue.textContent = '—';
@@ -189,16 +222,10 @@ function handleWorkerMessage({ data, target }) {
       setPending(0);
       return;
     case 'error':
-      if (pendingCount) {
-        stopAnalysis(data.stage === 'model'
-          ? 'Could not load the model. Check your connection and try again.'
-          : 'Could not score the feedback. Try fewer comments or reload the page.',
-        data.stage === 'model' ? 'Model unavailable' : 'Analysis failed');
+      if (data.stage === 'model') {
+        stopAnalysis('Could not load the model. Check your connection and select Analyse to retry.');
       } else {
-        worker?.terminate();
-        worker = undefined;
-        setModelStatus('error', 'Model unavailable', 'Model download failed. Check your connection; it will retry when you analyse feedback.');
-        showStatus('');
+        stopAnalysis('Could not score the feedback. Try fewer comments or reload the page.', 'Analysis failed');
       }
       return;
     case 'result':
@@ -213,72 +240,23 @@ function handleWorkerMessage({ data, target }) {
 }
 
 /** @param {AnalysisRequest} input */
-function startAnalysis(input) {
-  setPending(input.comments.length);
-  if (modelReady) {
-    setModelStatus('ready', 'Model ready');
-    showStatus('Analysing feedback…', true);
-  }
-  else {
-    setModelStatus('preparing', 'Loading model');
-    showStatus('Loading the model… The first analysis needs a download.');
-  }
+function sendRequest(input) {
   try {
     if (!worker) {
       worker = new Worker(new URL('./scoring.js', import.meta.url), { type: 'module' });
       worker.addEventListener('message', handleWorkerMessage);
       worker.addEventListener('error', event => {
-        if (event.target === worker) {
-          stopAnalysis('Analysis failed to run. Check your connection or reload the page.', 'Analysis failed');
-        }
+        if (event.target !== worker) return;
+        if (modelReady) stopAnalysis('Analysis failed to run. Reload the page and try again.', 'Analysis failed');
+        else stopAnalysis('Model download failed. Check your connection and select Analyse to retry.');
       });
       worker.addEventListener('messageerror', event => {
-        if (event.target === worker) {
-          stopAnalysis('Could not read analysis results. Please try again.', 'Analysis failed');
-        }
+        if (event.target === worker) stopAnalysis('Could not read the response. Please try again.', 'Analysis failed');
       });
     }
     worker.postMessage(input);
   } catch {
-    stopAnalysis('Could not start analysis in this browser. Reload the page and try again.', 'Analysis failed');
-  }
-}
-
-function prepareModel() {
-  if (worker || modelReady) return;
-  setModelStatus('preparing', 'Preparing model');
-  try {
-    worker = new Worker(new URL('./scoring.js', import.meta.url), { type: 'module' });
-    worker.addEventListener('message', handleWorkerMessage);
-    worker.addEventListener('error', event => {
-      if (event.target === worker) {
-        worker?.terminate();
-        worker = undefined;
-        if (!pendingCount) {
-          setModelStatus('error', 'Model unavailable', 'Model download failed. Check your connection; it will retry when you analyse feedback.');
-          showStatus('');
-        } else {
-          stopAnalysis('Model download failed. Check your connection and try again.');
-        }
-      }
-    });
-    worker.addEventListener('messageerror', event => {
-      if (event.target === worker) {
-        worker?.terminate();
-        worker = undefined;
-        if (!pendingCount) {
-          setModelStatus('error', 'Model unavailable', 'Could not read model status. It will retry when you analyse feedback.');
-          showStatus('');
-        } else {
-          stopAnalysis('Could not read model status. Please try again.');
-        }
-      }
-    });
-    worker.postMessage({ comments: [], statements: [] });
-  } catch {
-    worker = undefined;
-    setModelStatus('error', 'Model unavailable', 'Could not start the model download. It will retry when you analyse feedback.');
-    showStatus('');
+    stopAnalysis('Could not start the model in this browser. Reload the page and try again.');
   }
 }
 
@@ -310,54 +288,58 @@ function saveStatements(statements) {
 }
 
 function readValidatedInput() {
-  const comment = feedback.value.trim();
-  if (!comment) {
-    feedback.setCustomValidity('Enter customer feedback to analyse.');
-    feedback.reportValidity();
-    return;
-  }
+  const comments = feedback.value.split('\n').map(line => line.trim()).filter(Boolean);
+  const longComment = comments.findIndex(line => line.length > 1000);
+  if (!comments.length) feedback.setCustomValidity('Enter feedback to analyse.');
+  else if (comments.length > 100) feedback.setCustomValidity('Enter up to 100 comments, one per line.');
+  else if (longComment >= 0) feedback.setCustomValidity(`Shorten comment ${longComment + 1} to 1,000 characters or fewer.`);
+  if (!feedback.reportValidity()) return;
 
   const statements = referenceFields.map(field => field.value.trim());
-  const blank = statements.indexOf('');
-  if (blank !== -1) {
-    const field = referenceFields[blank];
-    openSiteDialog('references');
-    field.setCustomValidity('Enter a reference statement for rating ' + blank + '.');
-    field.reportValidity();
-    return;
-  }
-
-  const comments = comment.split('\n').map(line => line.trim()).filter(Boolean);
-  if (comments.length > 100 || comments.some(line => line.length > 1000)) {
-    feedback.setCustomValidity('Enter up to 100 comments with at most 1,000 characters each.');
-    feedback.reportValidity();
-    return;
+  for (const [rating, field] of referenceFields.entries()) {
+    if (!statements[rating]) field.setCustomValidity(`Enter a reference statement for rating ${rating}.`);
+    if (!field.validity.valid) {
+      openSiteDialog('references');
+      field.reportValidity();
+      return;
+    }
   }
   return { comments, statements };
 }
 
 form.addEventListener('input', event => {
-  if (event.target instanceof HTMLTextAreaElement) event.target.setCustomValidity('');
+  if (!(event.target instanceof HTMLTextAreaElement)) return;
+  event.target.setCustomValidity('');
+  event.target.removeAttribute('aria-invalid');
   clearResults();
 });
 
 form.addEventListener('invalid', event => {
-  if (event.target instanceof HTMLTextAreaElement && referenceFields.includes(event.target)) {
-    openSiteDialog('references');
-  }
+  if (event.target instanceof HTMLTextAreaElement) event.target.setAttribute('aria-invalid', 'true');
 }, true);
 
 openReferences.addEventListener('click', () => openSiteDialog('references'));
 openAbout.addEventListener('click', () => openSiteDialog('about'));
 closeDialog.addEventListener('click', () => siteDialog.close());
-siteDialog.addEventListener('click', event => {
-  if (event.target === siteDialog) siteDialog.close();
-});
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  /** @param {PointerEvent} event */
+  function outsideDialog(event) {
+    const rect = siteDialog.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom;
+  }
+  let pressedOutside = false;
+  siteDialog.addEventListener('pointerdown', event => { pressedOutside = outsideDialog(event); });
+  siteDialog.addEventListener('pointerup', event => {
+    if (pressedOutside && outsideDialog(event)) siteDialog.close();
+  });
+}
 
 resetReferences.addEventListener('click', () => {
   referenceFields.forEach(field => {
     field.value = field.defaultValue;
     field.setCustomValidity('');
+    field.removeAttribute('aria-invalid');
   });
   saveStatements(referenceFields.map(field => field.value));
   clearResults();
@@ -372,9 +354,12 @@ form.addEventListener('submit', event => {
   if (!input) return;
   clearResults();
   saveStatements(input.statements);
-  startAnalysis(input);
+  setPending(input.comments.length);
+  if (modelReady) showStatus('Analysing feedback…', true);
+  else setModelStatus('preparing', 'Loading model');
+  sendRequest(input);
 });
 
 restoreStatements();
 button.disabled = false;
-prepareModel();
+sendRequest({ comments: [], statements: [] });

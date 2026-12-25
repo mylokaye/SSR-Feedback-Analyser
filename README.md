@@ -6,8 +6,8 @@ SSR Feedback Analyser is an experimental static web app inspired by semantic sim
 
 - Accepts up to 100 comments, one per line, with a maximum of 1,000 characters per comment and 20,000 characters total.
 - Compares comments with 11 editable reference statements, one for each rating from 0 to 10.
-- For one comment, displays its estimated rating and NPS category. For multiple comments, displays promoter, passive and detractor counts and an inferred NPS.
-- Shows the MiniLM model state in a status pill: preparing, ready or unavailable.
+- For one comment, the gauge shows a likelihood to recommend from 0 to 10 alongside its NPS category. The sample matches the reference for 4/10 (Detractor). For multiple comments, the gauge switches to inferred NPS from −100 to +100 alongside counts for each category.
+- The status pill shows when MiniLM is loading, ready or idle. If loading or analysis fails, hover over the pill, focus it with the keyboard or tap it for details. Select **Analyse** to retry.
 - Saves edited reference statements in the browser’s local storage when analysis is run or defaults are restored. It does not save submitted feedback.
 
 ## How analysis works

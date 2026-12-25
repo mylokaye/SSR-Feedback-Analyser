@@ -6,21 +6,27 @@
   <meta name="description" content="An experimental customer feedback analyser inspired by semantic similarity rating research. Uses a MiniLM model to estimate likelihood to recommend from text.">
   <title>SSR Feedback Analyser · NPS</title>
   <link rel="icon" href="./assets/person.bubble.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=20261225-14">
-  <script type="module" src="./app.js?v=20261225-14"></script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://huggingface.co" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=1.0.7">
+  <script type="module" src="./app.js?v=1.0.7"></script>
 </head>
 <body>
   <main>
     <header class="page-header">
-      <h1><img class="brand-mark" src="./assets/person.bubble.svg" alt="" aria-hidden="true">SSR Feedback Analyser</h1>
+      <h1><img class="brand-mark" src="./assets/person.bubble.svg" width="40" height="40" alt="">SSR Feedback Analyser</h1>
       <div class="header-tools">
-        <p id="model-status" class="model-status" data-state="preparing" role="status" aria-live="polite" tabindex="0">Preparing model</p>
-        <button type="button" id="open-references" class="settings-button" aria-label="Edit reference statements" title="Edit reference statements">
+        <p id="model-status" class="model-status" data-state="preparing" role="status">Preparing model</p>
+        <button type="button" id="model-error" class="model-status" data-state="error" hidden
+                aria-describedby="error-detail" interestfor="error-detail"
+                popovertarget="error-detail" popovertargetaction="show"></button>
+        <div id="error-detail" popover="hint" role="tooltip"></div>
+        <button type="button" id="open-references" class="settings-button" aria-label="Edit reference statements" title="Edit reference statements" aria-haspopup="dialog" aria-controls="site-dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path class="gear-icon" d="M19.14 12.94a7.49 7.49 0 0 0 0-1.88l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.28 7.28 0 0 0-1.63-.94l-.36-2.52a.49.49 0 0 0-.49-.42h-3.8a.49.49 0 0 0-.49.42l-.36 2.52c-.59.23-1.14.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.49 7.49 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.49.39 1.04.71 1.63.94l.36 2.52c.04.24.24.42.49.42h3.8c.25 0 .45-.18.49-.42l.36-2.52c.59-.23 1.14-.55 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7" />
           </svg>
         </button>
-        <button type="button" id="open-about" class="settings-button" aria-label="About this tool" title="About this tool">
+        <button type="button" id="open-about" class="settings-button" aria-label="About this tool" title="About this tool" aria-haspopup="dialog" aria-controls="site-dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z" />
             <path d="M12 10.8v5.1M12 7.7v.1" />
@@ -28,11 +34,12 @@
         </button>
       </div>
     </header>
-    <form>
+    <form novalidate>
       <div class="input-heading">
-          <label for="feedback">Feedback</label>
+        <label for="feedback">Feedback</label>
       </div>
-      <textarea id="feedback" rows="4" maxlength="20000" required>They helped a little, but the problems outweighed the benefits. I would hesitate to recommend them.</textarea>
+      <textarea id="feedback" rows="4" maxlength="20000" required aria-describedby="feedback-help" autocomplete="off">They helped a little, but the problems outweighed the benefits. I would hesitate to recommend them.</textarea>
+      <span id="feedback-help" class="visually-hidden">Enter one English comment per line, up to 100 comments, 1,000 characters per comment and 20,000 characters in total.</span>
       <section class="results" aria-label="Feedback estimates">
         <dl>
           <div>
@@ -41,30 +48,32 @@
               <svg id="rating-gauge" class="rating-gauge" viewBox="0 0 400 210" role="img" aria-labelledby="rating-gauge-title">
                 <title id="rating-gauge-title">Likelihood to Recommend; no score yet</title>
                 <path class="gauge-track" d="M55 160 A145 145 0 0 1 345 160" />
-                <path id="rating-gauge-active" class="gauge-active" d="M55 160 A145 145 0 0 1 345 160" />
+                <path id="rating-gauge-active" class="gauge-active" pathLength="100" d="M55 160 A145 145 0 0 1 345 160" />
                 <circle id="rating-gauge-indicator" class="gauge-indicator" cx="55" cy="160" r="8" display="none" />
-                <text id="rating" class="gauge-value" x="200" y="137" text-anchor="middle">—</text>
-                <text id="rating-gauge-status" class="gauge-status" x="200" y="161" text-anchor="middle"></text>
+                <text id="rating" class="gauge-value" x="200" y="142" text-anchor="middle">—</text>
                 <text id="rating-gauge-axis-min" class="gauge-axis" x="55" y="198" text-anchor="middle">0</text>
                 <text id="rating-gauge-axis-max" class="gauge-axis" x="345" y="198" text-anchor="middle">10</text>
               </svg>
             </dd>
           </div>
-          <div>
+          <div class="category-card">
             <dt id="secondary-label">NPS Category</dt>
-            <dd id="category">—</dd>
+            <dd>
+              <span id="category">—</span>
+              <p id="breakdown" class="note"></p>
+            </dd>
           </div>
         </dl>
-        <p id="breakdown" class="note"></p>
       </section>
-      <dialog id="site-dialog" class="site-dialog" aria-labelledby="dialog-title">
+      <dialog id="site-dialog" class="site-dialog" aria-labelledby="dialog-title" closedby="any">
         <div class="dialog-header">
           <h2 id="dialog-title">About this tool</h2>
-          <button type="button" id="close-dialog" class="dialog-close" aria-label="Close dialog">×</button>
+          <button type="button" id="close-dialog" class="dialog-close" aria-label="Close dialog" autofocus>×</button>
         </div>
         <section id="about-panel" class="dialog-panel">
-          <p>This experimental tool is inspired by semantic similarity rating research. It uses MiniLM in your browser to compare customer feedback with editable reference statements and estimate a 0–10 likelihood-to-recommend score; batches can also be summarised as inferred NPS.</p>
-          <p>These are estimates, not customer survey ratings. On first visit, the app downloads its model and runtime from Hugging Face and jsDelivr; submitted feedback is not sent to a project-owned server.</p>
+          <p>Inspired by <a href="https://arxiv.org/abs/2510.08338">Semantic Similarity Rating research</a>, this prototype uses MiniLM to compare English feedback with 11 editable examples and estimate how likely a customer is to recommend you.</p>
+          <p>Enter one comment for a score from 0 to 10. For inferred NPS, enter one comment per line, up to 100 comments, 1,000 characters each and 20,000 characters in total.</p>
+          <p>Feedback stays in your browser. The first visit downloads the model and software from Hugging Face and jsDelivr. Estimates can differ from actual survey ratings.</p>
         </section>
         <section id="references-panel" class="dialog-panel" hidden>
           <fieldset aria-describedby="reference-help">
@@ -128,7 +137,7 @@
     <p id="status" role="status"></p>
   </main>
   <footer class="site-footer">
-    <span>Experimental SSR prototype · MiniLM runs in your browser · v1.0.6</span>
+    <span>Experimental SSR prototype · MiniLM runs in your browser · v1.0.7</span>
   </footer>
 </body>
 </html>
