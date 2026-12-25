@@ -72,6 +72,7 @@ h1 {
   background: #fff0ee;
   color: #a52b25;
 }
+.model-status:focus-visible { outline: 3px solid #8eb8df; outline-offset: 3px; }
 
 .header-tools { display: flex; align-items: center; gap: 0.65rem; }
 .settings-button, .dialog-close {

@@ -63,10 +63,17 @@ function showStatus(message, hidden = false) {
   status.textContent = message;
 }
 
-/** @param {'preparing' | 'ready' | 'error'} state @param {string} label */
-function setModelStatus(state, label) {
+/** @param {'preparing' | 'ready' | 'error'} state @param {string} label @param {string} detail */
+function setModelStatus(state, label, detail = '') {
   modelStatus.dataset.state = state;
   modelStatus.textContent = label;
+  if (detail) {
+    modelStatus.title = detail;
+    modelStatus.setAttribute('aria-label', `${label}. ${detail}`);
+  } else {
+    modelStatus.removeAttribute('title');
+    modelStatus.removeAttribute('aria-label');
+  }
 }
 
 /** @param {'about' | 'references'} view */
@@ -78,12 +85,17 @@ function openSiteDialog(view) {
   if (!siteDialog.open) siteDialog.showModal();
 }
 
-/** @param {string} message */
-function stopAnalysis(message) {
+/** @param {string} message @param {string | null} failureLabel */
+function stopAnalysis(message, failureLabel = 'Model unavailable') {
   worker?.terminate();
   worker = undefined;
   setPending(0);
-  showStatus(message);
+  if (failureLabel) {
+    setModelStatus('error', failureLabel, message);
+    showStatus('');
+  } else {
+    showStatus(message);
+  }
 }
 
 /** @param {number[]} ratings */
@@ -144,15 +156,16 @@ function handleWorkerMessage({ data, target }) {
       setPending(0);
       return;
     case 'error':
-      if (data.stage === 'model') setModelStatus('error', 'Model unavailable');
       if (pendingCount) {
         stopAnalysis(data.stage === 'model'
           ? 'Could not load the model. Check your connection and try again.'
-          : 'Could not score the feedback. Try fewer comments or reload the page.');
+          : 'Could not score the feedback. Try fewer comments or reload the page.',
+        data.stage === 'model' ? 'Model unavailable' : 'Analysis failed');
       } else {
         worker?.terminate();
         worker = undefined;
-        showStatus('Model download failed. Check your connection; it will retry when you analyse feedback.');
+        setModelStatus('error', 'Model unavailable', 'Model download failed. Check your connection; it will retry when you analyse feedback.');
+        showStatus('');
       }
       return;
     case 'result':
@@ -163,13 +176,16 @@ function handleWorkerMessage({ data, target }) {
         return;
       }
   }
-  stopAnalysis('Unexpected analysis response. Please try again.');
+  stopAnalysis('Unexpected analysis response. Please try again.', 'Analysis failed');
 }
 
 /** @param {AnalysisRequest} input */
 function startAnalysis(input) {
   setPending(input.comments.length);
-  if (modelReady) showStatus('Analysing feedback…');
+  if (modelReady) {
+    setModelStatus('ready', 'Model ready');
+    showStatus('Analysing feedback…');
+  }
   else {
     setModelStatus('preparing', 'Loading model');
     showStatus('Loading the model… The first analysis needs a download.');
@@ -180,20 +196,18 @@ function startAnalysis(input) {
       worker.addEventListener('message', handleWorkerMessage);
       worker.addEventListener('error', event => {
         if (event.target === worker) {
-          setModelStatus('error', 'Model unavailable');
-          stopAnalysis('Analysis failed to run. Check your connection or reload the page.');
+          stopAnalysis('Analysis failed to run. Check your connection or reload the page.', 'Analysis failed');
         }
       });
       worker.addEventListener('messageerror', event => {
         if (event.target === worker) {
-          setModelStatus('error', 'Model unavailable');
-          stopAnalysis('Could not read analysis results. Please try again.');
+          stopAnalysis('Could not read analysis results. Please try again.', 'Analysis failed');
         }
       });
     }
     worker.postMessage(input);
   } catch {
-    stopAnalysis('Could not start analysis in this browser. Reload the page and try again.');
+    stopAnalysis('Could not start analysis in this browser. Reload the page and try again.', 'Analysis failed');
   }
 }
 
@@ -207,23 +221,31 @@ function prepareModel() {
       if (event.target === worker) {
         worker?.terminate();
         worker = undefined;
-        setModelStatus('error', 'Model unavailable');
-        if (!pendingCount) showStatus('Model download failed. Check your connection; it will retry when you analyse feedback.');
+        if (!pendingCount) {
+          setModelStatus('error', 'Model unavailable', 'Model download failed. Check your connection; it will retry when you analyse feedback.');
+          showStatus('');
+        } else {
+          stopAnalysis('Model download failed. Check your connection and try again.');
+        }
       }
     });
     worker.addEventListener('messageerror', event => {
       if (event.target === worker) {
         worker?.terminate();
         worker = undefined;
-        setModelStatus('error', 'Model unavailable');
-        if (!pendingCount) showStatus('Could not read model status. It will retry when you analyse feedback.');
+        if (!pendingCount) {
+          setModelStatus('error', 'Model unavailable', 'Could not read model status. It will retry when you analyse feedback.');
+          showStatus('');
+        } else {
+          stopAnalysis('Could not read model status. Please try again.');
+        }
       }
     });
     worker.postMessage({ comments: [], statements: [] });
   } catch {
     worker = undefined;
-    setModelStatus('error', 'Model unavailable');
-    showStatus('Could not start the model download. It will retry when you analyse feedback.');
+    setModelStatus('error', 'Model unavailable', 'Could not start the model download. It will retry when you analyse feedback.');
+    showStatus('');
   }
 }
 
@@ -308,7 +330,7 @@ resetReferences.addEventListener('click', () => {
   clearResults();
 });
 
-cancel.addEventListener('click', () => stopAnalysis('Analysis cancelled.'));
+cancel.addEventListener('click', () => stopAnalysis('Analysis cancelled.', null));
 
 form.addEventListener('submit', event => {
   event.preventDefault();
