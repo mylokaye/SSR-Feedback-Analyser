@@ -29,6 +29,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory src
 
 Then open <http://127.0.0.1:8000> in a modern browser.
 
+## Deploy to GitHub Pages
+
+The [Pages workflow](.github/workflows/deploy-pages.yml) publishes the contents of `src/` whenever changes reach `main`, or when the workflow is started manually. In repository **Settings → Pages**, set the publishing source to **GitHub Actions**. The live app is at <https://mylokaye.me/SSR-Feedback-Analyser/>.
+
 ## Test
 
 Install the project dependencies and Chromium’s Playwright shell:
