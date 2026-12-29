@@ -1,5 +1,7 @@
 # SSR Feedback Analyser
 
+![SSR Feedback Analyser example showing an estimated rating of 9 and an inferred NPS of +35 for 100 comments](docs/images/ssr-feedback-analyser.png)
+
 SSR Feedback Analyser is an experimental static web app inspired by semantic similarity rating (SSR) research. It uses the MiniLM sentence-embedding model to compare English customer comments with reference statements and estimate a 0–10 likelihood-to-recommend rating. It can also summarise multiple comments as an inferred NPS. The app is intended for exploration and prototyping; its text-based estimates are not a replacement for asking customers to rate their experience.
 
 ## What it does
