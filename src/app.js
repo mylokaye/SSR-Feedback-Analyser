@@ -60,14 +60,30 @@ feedback.addEventListener('input', updateCharacterCount);
 window.addEventListener('pageshow', updateCharacterCount);
 updateCharacterCount();
 
-// Use the SVG path for both the fill and the dot so they stay aligned.
-/** @param {number} value @param {number} minimum @param {number} maximum */
-function updateGauge(value, minimum, maximum) {
-  const progress = (value - minimum) / (maximum - minimum);
-  const point = ratingGaugeActive.getPointAtLength(ratingGaugeActive.getTotalLength() * progress);
-  ratingGaugeActive.style.strokeDashoffset = String(100 * (1 - progress));
-  ratingGaugeIndicator.setAttribute('cx', String(point.x));
-  ratingGaugeIndicator.setAttribute('cy', String(point.y));
+// Adapted from mylokaye/customer-voice-power-bi-viz, CustomerVoiceGauge.
+const gaugeLabel = requiredElement('#gauge-label', SVGTextElement);
+
+/** @param {number} degrees */
+function gaugePoint(degrees) {
+  const radians = degrees * Math.PI / 180;
+  return [120 + 76 * Math.cos(radians), 112 + 76 * Math.sin(radians)];
+}
+
+/** @param {number} value @param {boolean} single @param {string} category */
+function updateGauge(value, single, category) {
+  const angle = single ? 160 + value * 22 : 160 + (value + 100) * 1.1;
+  const band = single ? (value < 7 ? 0 : value < 9 ? 1 : 2) : (value <= 18 ? 0 : value <= 29 ? 1 : 2);
+  // The rounded ends of the individual bands extend to the category boundaries.
+  const [start, end] = single
+    ? [[160, 293.2], [312.8, 337.2], [356.8, 380]][band]
+    : [[160, 289.8], [289.8, 301.9], [301.9, 380]][band];
+  const [x, y] = gaugePoint(angle);
+  ratingGaugeActive.setAttribute('d',
+    `M${gaugePoint(start)} A76 76 0 0 1 ${gaugePoint(end)}`);
+  ratingGaugeIndicator.setAttribute('cx', String(x));
+  ratingGaugeIndicator.setAttribute('cy', String(y));
+  ratingGauge.dataset.category = ['Detractor', 'Passive', 'Promoter'][band];
+  gaugeLabel.textContent = single ? category : ['Off target', 'On target', 'Above target'][band];
 }
 
 /** @param {number} count */
@@ -174,22 +190,18 @@ function renderResults(ratings) {
   const single = ratings.length === 1;
   const { promoters, passives, detractors, nps } = summarizeRatings(ratings);
   primaryLabel.textContent = single ? 'Likelihood to Recommend' : 'Inferred NPS';
-  secondaryLabel.textContent = single ? 'NPS Category' : 'Comments';
+  secondaryLabel.textContent = single ? 'Interpretation' : 'Comments';
   const score = single ? ratings[0] : nps;
   const displayScore = single ? `${score}/10` : (nps > 0 ? '+' : '') + nps;
   const category = promoters ? 'Promoter' : passives ? 'Passive' : 'Detractor';
-  const gaugeCategory = single ? category : nps > 0 ? 'Promoter' : nps < 0 ? 'Detractor' : 'Passive';
-  const minimum = single ? 0 : -100;
-  const maximum = single ? 10 : 100;
   primaryValue.textContent = displayScore;
-  ratingGauge.dataset.category = gaugeCategory;
+  updateGauge(score, single, category);
   ratingGaugeTitle.textContent = single
     ? `Likelihood to Recommend: ${displayScore}, ${category}.`
-    : `Inferred NPS: ${displayScore}, from minus 100 to plus 100.`;
+    : `Inferred NPS: ${displayScore}, from minus 100 to plus 100. ${gaugeLabel.textContent}.`;
   ratingGaugeAxisMin.textContent = single ? '0' : '−100';
   ratingGaugeAxisMax.textContent = single ? '10' : '+100';
   ratingGaugeIndicator.removeAttribute('display');
-  updateGauge(score, minimum, maximum);
   secondaryValue.dataset.category = single ? category : '';
   secondaryValue.textContent = single ? category : String(ratings.length);
   const counts = Object.entries({ Promoters: promoters, Passives: passives, Detractors: detractors });
@@ -206,7 +218,7 @@ function renderResults(ratings) {
   }
   const announcement = [
     `${primaryLabel.textContent} ${displayScore}.`,
-    `${secondaryLabel.textContent} ${secondaryValue.textContent}.`,
+    single ? category + '.' : `${gaugeLabel.textContent}. Comments ${ratings.length}.`,
     single ? interpretations[category] : counts.map(pair => pair.join(' ')).join(', ') + '.',
   ];
   showStatus(announcement.join(' '), true);
@@ -214,8 +226,9 @@ function renderResults(ratings) {
 
 function clearResults() {
   primaryLabel.textContent = 'Likelihood to Recommend';
-  secondaryLabel.textContent = 'NPS Category';
+  secondaryLabel.textContent = 'Interpretation';
   breakdown.textContent = '';
+  gaugeLabel.textContent = '';
   ratingGauge.removeAttribute('data-category');
   primaryValue.textContent = '—';
   ratingGaugeTitle.textContent = 'Likelihood to Recommend; no score yet';

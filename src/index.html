@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://huggingface.co" crossorigin>
   <link rel="preload" href="./assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./style.css?v=1.0.10">
-  <script type="module" src="./app.js?v=1.0.10"></script>
+  <link rel="stylesheet" href="./style.css?v=1.0.11">
+  <script type="module" src="./app.js?v=1.0.11"></script>
 </head>
 <body>
   <main>
@@ -50,19 +50,23 @@
           <div>
             <dt id="primary-label">Likelihood to Recommend</dt>
             <dd class="rating-gauge-wrap">
-              <svg id="rating-gauge" class="rating-gauge" viewBox="0 0 400 210" role="img" aria-labelledby="rating-gauge-title">
+              <svg id="rating-gauge" class="rating-gauge" viewBox="25 17 190 154" role="img" aria-labelledby="rating-gauge-title">
                 <title id="rating-gauge-title">Likelihood to Recommend; no score yet</title>
-                <path class="gauge-track" d="M55 160 A145 145 0 0 1 345 160" />
-                <path id="rating-gauge-active" class="gauge-active" pathLength="100" d="M55 160 A145 145 0 0 1 345 160" />
-                <circle id="rating-gauge-indicator" class="gauge-indicator" cx="55" cy="160" r="10" display="none" />
-                <text id="rating" class="gauge-value" x="200" y="142" text-anchor="middle">—</text>
-                <text id="rating-gauge-axis-min" class="gauge-axis" x="55" y="198" text-anchor="middle">0</text>
-                <text id="rating-gauge-axis-max" class="gauge-axis" x="345" y="198" text-anchor="middle">10</text>
+                <path class="gauge-track" d="M48.58 137.99 A76 76 0 1 1 191.42 137.99" />
+                <path id="rating-gauge-active" class="gauge-active" />
+                <circle id="rating-gauge-indicator" class="gauge-indicator" r="6.6" display="none" />
+                <text id="rating" class="gauge-value" x="120" y="112" text-anchor="middle">—</text>
+                <g class="gauge-badge">
+                  <rect x="68" y="126" width="104" height="24" rx="12" />
+                  <text id="gauge-label" x="120" y="142.5" text-anchor="middle"></text>
+                </g>
+                <text id="rating-gauge-axis-min" class="gauge-axis" x="49" y="163" text-anchor="middle">0</text>
+                <text id="rating-gauge-axis-max" class="gauge-axis" x="191" y="163" text-anchor="middle">10</text>
               </svg>
             </dd>
           </div>
           <div class="category-card">
-            <dt id="secondary-label">NPS Category</dt>
+            <dt id="secondary-label">Interpretation</dt>
             <dd>
               <span id="category">—</span>
               <p id="breakdown" class="note"></p>
@@ -78,6 +82,7 @@
         <section id="about-panel" class="dialog-panel">
           <p>Inspired by <a href="https://arxiv.org/abs/2510.08338">Semantic Similarity Rating research</a>, this prototype uses MiniLM to compare English feedback with 11 editable examples and estimate how likely a customer is to recommend you.</p>
           <p>Enter one comment for a score from 0 to 10. For inferred NPS, enter one comment per line, up to 100 comments, 1,000 characters each and 20,000 characters in total.</p>
+          <p>The dot marks the score. The coloured arc shows its band. For batches, the Power BI gauge defaults are off target at 18 or below, on target at 19–29 and above target from 30.</p>
           <p>Feedback stays in your browser. The first visit downloads the model and software from Hugging Face and jsDelivr. Estimates can differ from actual survey ratings.</p>
         </section>
         <section id="references-panel" class="dialog-panel" hidden>
@@ -138,7 +143,7 @@
   </main>
   <footer class="site-footer">
     <span>Experimental SSR prototype · MiniLM runs in your browser</span>
-    <span>v1.0.10</span>
+    <span>v1.0.11</span>
   </footer>
 </body>
 </html>

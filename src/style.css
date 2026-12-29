@@ -23,7 +23,6 @@
   --caution-soft: #fff1cf;
   --negative: #bc2638;
   --negative-soft: #ffe5e8;
-  --track: #c9d6e7;
 
   --caption: 0.875rem;
   --heading: 1.125rem;
@@ -100,7 +99,7 @@ h1 {
   --tone: var(--muted);
   --tint: var(--canvas);
 }
-.model-status, #category[data-category]:not([data-category=""]) {
+.model-status {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
@@ -346,30 +345,25 @@ dd {
   font-weight: var(--semibold);
   line-height: 1.2;
 }
-.rating-gauge-wrap { inline-size: min(100%, 23rem); }
+.rating-gauge-wrap { inline-size: min(100%, 17rem); }
 .rating-gauge { display: block; inline-size: 100%; block-size: auto; color: var(--tone, var(--muted)); }
 .gauge-track, .gauge-active {
   fill: none;
   stroke-linecap: round;
 }
-.gauge-track { stroke: var(--track); stroke-width: 20; }
-.gauge-active {
-  stroke: currentColor;
-  stroke-width: 28;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-}
-.rating-gauge:not([data-category]) .gauge-active { visibility: hidden; }
-.gauge-indicator { fill: currentColor; stroke: var(--surface); stroke-width: 4; }
-.gauge-value { fill: currentColor; font-size: 56px; font-weight: var(--semibold); letter-spacing: -0.035em; }
-.gauge-axis { fill: var(--muted); font-size: 18px; }
-
-#category[data-category]:not([data-category=""]) {
-  padding: 0.375rem 1.125rem;
-  font-size: var(--emphasis);
-  font-weight: var(--semibold);
-  letter-spacing: -0.02em;
-}
+.rating-gauge[data-category="Detractor"] { --marker: #df7a7a; --band: #efbdbd; --tone: #a33838; }
+.rating-gauge[data-category="Passive"] { --marker: #d69e36; --band: #f1d9bb; --tone: #855810; }
+.rating-gauge[data-category="Promoter"] { --marker: #4ea680; --band: #c5e7d9; --tone: #24694d; }
+.gauge-track { stroke: #94a3b8; stroke-opacity: 0.25; stroke-width: 22; }
+.gauge-active { stroke: var(--band); stroke-width: 22; }
+.rating-gauge:not([data-category]) :is(.gauge-active, .gauge-badge) { display: none; }
+.gauge-indicator { fill: var(--marker); stroke: white; stroke-width: 2.5; }
+.gauge-value { fill: currentColor; font-size: 40px; font-weight: var(--bold); letter-spacing: -0.035em; }
+.gauge-axis { fill: var(--muted); font-size: 11px; }
+.gauge-badge rect { fill: var(--marker); fill-opacity: 0.16; }
+.gauge-badge text { fill: currentColor; font-size: 13px; font-weight: var(--semibold); }
+#category[data-category]:not([data-category=""]) { display: none; }
+#category[data-category]:not([data-category=""]) + #breakdown { margin-top: 0; }
 #breakdown {
   margin: 0.75rem 0 0;
   text-wrap: pretty;
@@ -391,7 +385,7 @@ dd {
   .results { padding: 1rem; }
   .results dl { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .results dl > div { padding-inline: 0; gap: 0.5rem; }
-  .rating-gauge-wrap { max-inline-size: 18rem; }
+  .rating-gauge-wrap { max-inline-size: 15rem; }
   .category-card {
     padding-block-start: 1rem;
     border-inline-start: none;
@@ -450,7 +444,7 @@ dd {
 }
 @media (forced-colors: active) {
   button { border: 1px solid ButtonText; }
-  .gauge-track { stroke: GrayText; }
+  .gauge-track { stroke: GrayText; stroke-opacity: 1; }
   .gauge-active { stroke: CanvasText; }
   .gauge-indicator { fill: Highlight; stroke: Canvas; }
 }
